@@ -154,12 +154,13 @@ describe("Fase 1: Integritas migrasi SQL dan kebijakan RLS", () => {
     }
   });
 
-  it("membuat seluruh indeks wajib pada Bagian 9 PRD", () => {
+  it("membuat seluruh indeks wajib pada Bagian 9 PRD dan bebas constraint DEFERRABLE", () => {
     expect(schemaSql).toContain("ON public.enrollments (user_id)");
     expect(schemaSql).toContain("ON public.lesson_progress (user_id)");
     expect(schemaSql).toContain("ON public.lessons (module_id, urutan)");
     expect(schemaSql).toContain("ON public.modules (course_id, urutan)");
     expect(schemaSql).toContain("ON public.certificates (kode)");
+    expect(schemaSql).not.toMatch(/\bDEFERRABLE\b/i);
   });
 
   it("melindungi kunci jawaban soal dan privasi verifikasi sertifikat", () => {

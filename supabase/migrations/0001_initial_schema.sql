@@ -31,7 +31,7 @@ CREATE TABLE public.modules (
   judul text NOT NULL,
   urutan integer NOT NULL CHECK (urutan > 0),
   created_at timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT modules_course_urutan_unique UNIQUE (course_id, urutan) DEFERRABLE INITIALLY DEFERRED
+  CONSTRAINT modules_course_urutan_unique UNIQUE (course_id, urutan)
 );
 
 -- 4. lessons
