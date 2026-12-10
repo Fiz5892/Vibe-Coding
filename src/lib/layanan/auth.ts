@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { createOptionalClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
 
@@ -14,6 +15,7 @@ export interface AuthenticatedSession {
  * Mengambil pengguna yang sedang login beserta profilnya (atau null jika belum login / env belum siap).
  */
 export async function getCurrentUser(): Promise<AuthenticatedSession | null> {
+  await connection();
   const supabase = await createOptionalClient();
   if (!supabase) return null;
 
