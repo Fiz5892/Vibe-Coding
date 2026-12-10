@@ -55,11 +55,17 @@ describe("Fase 1: Validasi autentikasi (F-01)", () => {
     ).toBe(true);
   });
 
-  it("memetakan pesan error email sudah terdaftar ke pesan Bahasa Indonesia yang jelas", () => {
+  it("memetakan pesan error Supabase ke pesan Bahasa Indonesia yang jelas", () => {
     expect(mapAuthErrorMessage("User already registered")).toContain(
       "sudah terdaftar"
     );
     expect(mapAuthErrorMessage("Invalid login credentials")).toContain("salah");
+    expect(mapAuthErrorMessage("TypeError: fetch failed")).toContain(
+      "NEXT_PUBLIC_SUPABASE_URL"
+    );
+    expect(mapAuthErrorMessage("Database error saving new user")).toContain(
+      "0001_initial_schema.sql"
+    );
   });
 });
 

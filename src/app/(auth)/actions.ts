@@ -64,6 +64,7 @@ export async function daftarAction(
   });
 
   if (error) {
+    console.error("Supabase signUp error:", error.status, error.code, error.message);
     return { error: mapAuthErrorMessage(error.message) };
   }
 
@@ -112,6 +113,7 @@ export async function masukAction(
   });
 
   if (error) {
+    console.error("Supabase signIn error:", error.status, error.code, error.message);
     return { error: mapAuthErrorMessage(error.message) };
   }
 
@@ -153,6 +155,7 @@ export async function resetPasswordAction(
   });
 
   if (error) {
+    console.error("Supabase resetPassword error:", error.status, error.code, error.message);
     return { error: mapAuthErrorMessage(error.message) };
   }
 

@@ -72,6 +72,26 @@ export function mapAuthErrorMessage(rawMessage: string): string {
     return "Terlalu banyak percobaan. Tunggu beberapa saat lalu coba lagi.";
   }
 
+  if (lower.includes("fetch failed") || lower.includes("enotfound")) {
+    return "Gagal terhubung ke server Supabase. Periksa NEXT_PUBLIC_SUPABASE_URL di .env Anda.";
+  }
+
+  if (lower.includes("invalid api key") || lower.includes("apikey")) {
+    return "Kunci API Supabase tidak valid. Periksa konfigurasi .env Anda.";
+  }
+
+  if (lower.includes("database error saving new user")) {
+    return "Gagal membuat profil pengguna baru. Pastikan migrasi 0001_initial_schema.sql sudah dijalankan.";
+  }
+
+  if (lower.includes("signup is disabled")) {
+    return "Pendaftaran akun baru sedang dinonaktifkan di pengaturan Supabase Auth.";
+  }
+
+  if (lower.includes("email") && lower.includes("invalid")) {
+    return "Alamat email tidak valid atau ditolak. Gunakan alamat email aktif yang valid.";
+  }
+
   if (lower.includes("password")) {
     return "Password belum memenuhi syarat keamanan (minimal 8 karakter).";
   }
