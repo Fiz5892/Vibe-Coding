@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { keluarAction } from "@/app/(auth)/actions";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/layanan/auth";
 
@@ -72,13 +73,16 @@ export function Navbar() {
           </nav>
         </div>
 
-        <Suspense
-          fallback={
-            <div className="h-8 w-28 animate-pulse rounded-lg bg-muted" />
-          }
-        >
-          <NavAuthLinks />
-        </Suspense>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <Suspense
+            fallback={
+              <div className="h-8 w-28 animate-pulse rounded-lg bg-muted" />
+            }
+          >
+            <NavAuthLinks />
+          </Suspense>
+        </div>
       </div>
     </header>
   );

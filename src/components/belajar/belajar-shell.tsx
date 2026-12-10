@@ -12,6 +12,7 @@ import {
   Menu,
   X,
 } from "lucide-react";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { ModuleWithLessons } from "@/lib/layanan/kursus-utils";
@@ -216,6 +217,7 @@ export function BelajarShell({
           </div>
 
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <Link
               href={isEnrolled ? "/dasbor" : `/kursus/${courseSlug}`}
               className={buttonVariants({ variant: "ghost", size: "sm" })}

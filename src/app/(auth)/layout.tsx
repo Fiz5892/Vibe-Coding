@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function AuthLayout({
   children,
@@ -15,12 +16,15 @@ export default function AuthLayout({
           >
             BelajarVibe
           </Link>
-          <Link
-            href="/"
-            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
-            Kembali ke beranda
-          </Link>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Link
+              href="/"
+              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Kembali ke beranda
+            </Link>
+          </div>
         </div>
       </header>
       <main className="flex flex-1 items-center justify-center px-4 py-12">

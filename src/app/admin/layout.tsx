@@ -1,8 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { keluarAction } from "@/app/(auth)/actions";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { requireAdmin } from "@/lib/layanan/auth";
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 async function AdminGuardAndShell({
   children,
@@ -48,6 +54,7 @@ async function AdminGuardAndShell({
           </div>
 
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <span className="hidden text-xs text-muted-foreground sm:inline">
               {session.profile.nama}
             </span>
