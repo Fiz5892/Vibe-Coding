@@ -96,9 +96,10 @@ Lihat templat lengkap pada [.env.example](.env.example):
 Jalankan berkas SQL berikut secara berurutan di **SQL Editor** proyek Supabase Anda:
 
 1. `supabase/migrations/0001_initial_schema.sql` — membuat seluruh 11 tabel, indeks wajib, dan trigger pembuatan profil otomatis.
-2. `supabase/migrations/0002_rls_and_functions.sql` — mengaktifkan Row Level Security (RLS), fungsi `is_admin()`, `get_quiz_questions()`, dan `verify_certificate()`.
+2. `supabase/migrations/0002_rls_and_functions.sql` — mengaktifkan Row Level Security (RLS), hak akses tabel (`GRANT`), fungsi `is_admin()`, `get_quiz_questions()`, dan `verify_certificate()`.
 3. `supabase/migrations/0003_fix_modules_unique_constraint.sql` — memastikan constraint unik `modules` mendukung klausa `ON CONFLICT` (wajib dijalankan jika Anda sudah menjalankan versi awal `0001_initial_schema.sql`).
-4. `supabase/seed.sql` — mengisi kursus awal **Dasar Vibe Coding** (6 modul, 32 materi, 6 kuis dengan 48 soal). Aman dijalankan ulang karena memakai `ON CONFLICT DO NOTHING`.
+4. `supabase/migrations/0004_grant_table_privileges.sql` — memberikan hak akses SQL (`GRANT`) kepada role `anon`, `authenticated`, dan `service_role` pada proyek Supabase baru.
+5. `supabase/seed.sql` — mengisi kursus awal **Dasar Vibe Coding** (6 modul, 32 materi, 6 kuis dengan 48 soal). Aman dijalankan ulang karena memakai `ON CONFLICT DO NOTHING`.
 
 ### Lewat Supabase CLI (Opsional)
 

@@ -1,4 +1,17 @@
--- Fase 1: Kebijakan Row Level Security (RLS) dan fungsi aman di server
+-- Fase 1: Kebijakan Row Level Security (RLS), hak akses tabel (GRANT), dan fungsi aman di server
+
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO service_role;
+GRANT ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA public TO service_role;
+GRANT SELECT ON public.courses, public.modules, public.lessons, public.quizzes TO anon, authenticated;
+GRANT SELECT, UPDATE ON public.profiles TO authenticated;
+GRANT SELECT, INSERT ON public.enrollments TO authenticated;
+GRANT SELECT, INSERT ON public.lesson_progress TO authenticated;
+GRANT SELECT ON public.quiz_attempts TO authenticated;
+GRANT SELECT, INSERT ON public.submissions TO authenticated;
+GRANT SELECT ON public.certificates TO authenticated;
+REVOKE ALL ON public.questions FROM anon, authenticated;
 
 -- Helper pemeriksa peran admin (SECURITY DEFINER agar bebas rekursi RLS pada profiles)
 CREATE OR REPLACE FUNCTION public.is_admin()

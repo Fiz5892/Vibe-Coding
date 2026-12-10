@@ -46,13 +46,18 @@ export async function enrollCourseAction(formData: FormData) {
     redirect("/kursus");
   }
 
-  await supabase.from("enrollments").upsert(
+  const { error: enrollError } = await supabase.from("enrollments").upsert(
     {
       user_id: session.userId,
       course_id: course.id,
     },
     { onConflict: "user_id,course_id", ignoreDuplicates: true }
   );
+
+  if (enrollError) {
+    console.error("Enroll error:", enrollError.code, enrollError.message);
+    redirect(`/kursus/${courseSlug}?error=gagal_daftar`);
+  }
 
   revalidatePath(`/kursus/${courseSlug}`);
   revalidatePath("/dasbor");

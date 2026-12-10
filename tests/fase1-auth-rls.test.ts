@@ -177,5 +177,7 @@ describe("Fase 1: Integritas migrasi SQL dan kebijakan RLS", () => {
     expect(quizFnBlock).not.toContain("jawaban_benar");
     expect(rlsSql).toContain("CREATE OR REPLACE FUNCTION public.verify_certificate");
     expect(rlsSql).not.toContain("email");
+    expect(rlsSql).toContain("GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role");
+    expect(rlsSql).toContain("REVOKE ALL ON public.questions FROM anon, authenticated");
   });
 });

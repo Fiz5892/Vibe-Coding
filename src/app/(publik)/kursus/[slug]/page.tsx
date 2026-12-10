@@ -57,17 +57,21 @@ async function CourseDetailContent({
     const session = await getCurrentUser();
     const supabase = await createOptionalClient();
     if (session && supabase && course.status === "terbit") {
-      await supabase.from("enrollments").upsert(
-        {
-          user_id: session.userId,
-          course_id: course.id,
-        },
-        { onConflict: "user_id,course_id", ignoreDuplicates: true }
-      );
-      if (course.firstLessonSlug) {
-        redirect(`/belajar/${course.slug}/${course.firstLessonSlug}`);
+      const { error: autoEnrollError } = await supabase
+        .from("enrollments")
+        .upsert(
+          {
+            user_id: session.userId,
+            course_id: course.id,
+          },
+          { onConflict: "user_id,course_id", ignoreDuplicates: true }
+        );
+      if (!autoEnrollError) {
+        if (course.firstLessonSlug) {
+          redirect(`/belajar/${course.slug}/${course.firstLessonSlug}`);
+        }
+        redirect(`/kursus/${course.slug}`);
       }
-      redirect(`/kursus/${course.slug}`);
     }
   }
 
@@ -88,6 +92,16 @@ async function CourseDetailContent({
           className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300"
         >
           Daftar ke kursus ini terlebih dahulu untuk membuka materi lengkap.
+        </div>
+      ) : null}
+
+      {query.error === "gagal_daftar" ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+        >
+          Gagal mendaftar ke kursus. Pastikan migrasi dan hak akses database
+          (0002 &amp; 0004) sudah dijalankan di Supabase.
         </div>
       ) : null}
 
