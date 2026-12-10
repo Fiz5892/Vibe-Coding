@@ -2,7 +2,7 @@
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
 -- 1. profiles
-CREATE TABLE public.profiles (
+CREATE TABLE IF NOT EXISTS public.profiles (
   id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   nama text NOT NULL CHECK (char_length(trim(nama)) >= 1),
   role text NOT NULL DEFAULT 'pelajar' CHECK (role IN ('pelajar', 'admin')),
@@ -10,7 +10,7 @@ CREATE TABLE public.profiles (
 );
 
 -- 2. courses
-CREATE TABLE public.courses (
+CREATE TABLE IF NOT EXISTS public.courses (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   slug text NOT NULL UNIQUE,
   judul text NOT NULL,
@@ -25,7 +25,7 @@ CREATE TABLE public.courses (
 );
 
 -- 3. modules
-CREATE TABLE public.modules (
+CREATE TABLE IF NOT EXISTS public.modules (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   course_id uuid NOT NULL REFERENCES public.courses(id) ON DELETE CASCADE,
   judul text NOT NULL,
@@ -35,7 +35,7 @@ CREATE TABLE public.modules (
 );
 
 -- 4. lessons
-CREATE TABLE public.lessons (
+CREATE TABLE IF NOT EXISTS public.lessons (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   module_id uuid NOT NULL REFERENCES public.modules(id) ON DELETE CASCADE,
   slug text NOT NULL,
@@ -49,7 +49,7 @@ CREATE TABLE public.lessons (
 );
 
 -- 5. quizzes
-CREATE TABLE public.quizzes (
+CREATE TABLE IF NOT EXISTS public.quizzes (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   module_id uuid NOT NULL UNIQUE REFERENCES public.modules(id) ON DELETE CASCADE,
   judul text NOT NULL,
@@ -58,7 +58,7 @@ CREATE TABLE public.quizzes (
 );
 
 -- 6. questions
-CREATE TABLE public.questions (
+CREATE TABLE IF NOT EXISTS public.questions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   quiz_id uuid NOT NULL REFERENCES public.quizzes(id) ON DELETE CASCADE,
   teks text NOT NULL,
@@ -70,7 +70,7 @@ CREATE TABLE public.questions (
 );
 
 -- 7. enrollments
-CREATE TABLE public.enrollments (
+CREATE TABLE IF NOT EXISTS public.enrollments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   course_id uuid NOT NULL REFERENCES public.courses(id) ON DELETE CASCADE,
@@ -79,7 +79,7 @@ CREATE TABLE public.enrollments (
 );
 
 -- 8. lesson_progress
-CREATE TABLE public.lesson_progress (
+CREATE TABLE IF NOT EXISTS public.lesson_progress (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   lesson_id uuid NOT NULL REFERENCES public.lessons(id) ON DELETE CASCADE,
@@ -89,7 +89,7 @@ CREATE TABLE public.lesson_progress (
 );
 
 -- 9. quiz_attempts
-CREATE TABLE public.quiz_attempts (
+CREATE TABLE IF NOT EXISTS public.quiz_attempts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   quiz_id uuid NOT NULL REFERENCES public.quizzes(id) ON DELETE CASCADE,
@@ -100,7 +100,7 @@ CREATE TABLE public.quiz_attempts (
 );
 
 -- 10. submissions
-CREATE TABLE public.submissions (
+CREATE TABLE IF NOT EXISTS public.submissions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   course_id uuid NOT NULL REFERENCES public.courses(id) ON DELETE CASCADE,
@@ -114,7 +114,7 @@ CREATE TABLE public.submissions (
 );
 
 -- 11. certificates (course_id ON DELETE SET NULL + kursus_judul agar penghapusan kursus tidak menghapus sertifikat terbit)
-CREATE TABLE public.certificates (
+CREATE TABLE IF NOT EXISTS public.certificates (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   course_id uuid REFERENCES public.courses(id) ON DELETE SET NULL,
@@ -126,14 +126,14 @@ CREATE TABLE public.certificates (
 );
 
 -- Indeks wajib (Bagian 9 PRD)
-CREATE INDEX idx_enrollments_user_id ON public.enrollments (user_id);
-CREATE INDEX idx_lesson_progress_user_id ON public.lesson_progress (user_id);
-CREATE INDEX idx_lessons_module_urutan ON public.lessons (module_id, urutan);
-CREATE INDEX idx_modules_course_urutan ON public.modules (course_id, urutan);
-CREATE INDEX idx_certificates_kode ON public.certificates (kode);
-CREATE INDEX idx_questions_quiz_urutan ON public.questions (quiz_id, urutan);
-CREATE INDEX idx_quiz_attempts_user_quiz ON public.quiz_attempts (user_id, quiz_id);
-CREATE INDEX idx_submissions_user_course ON public.submissions (user_id, course_id);
+CREATE INDEX IF NOT EXISTS idx_enrollments_user_id ON public.enrollments (user_id);
+CREATE INDEX IF NOT EXISTS idx_lesson_progress_user_id ON public.lesson_progress (user_id);
+CREATE INDEX IF NOT EXISTS idx_lessons_module_urutan ON public.lessons (module_id, urutan);
+CREATE INDEX IF NOT EXISTS idx_modules_course_urutan ON public.modules (course_id, urutan);
+CREATE INDEX IF NOT EXISTS idx_certificates_kode ON public.certificates (kode);
+CREATE INDEX IF NOT EXISTS idx_questions_quiz_urutan ON public.questions (quiz_id, urutan);
+CREATE INDEX IF NOT EXISTS idx_quiz_attempts_user_quiz ON public.quiz_attempts (user_id, quiz_id);
+CREATE INDEX IF NOT EXISTS idx_submissions_user_course ON public.submissions (user_id, course_id);
 
 -- Trigger pembuatan profil otomatis saat pengguna baru mendaftar di auth.users
 CREATE OR REPLACE FUNCTION public.handle_new_user()

@@ -30,11 +30,13 @@ ALTER TABLE public.submissions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.certificates ENABLE ROW LEVEL SECURITY;
 
 -- 1. profiles: baca milik sendiri / admin; ubah nama sendiri (bukan role) / admin
+DROP POLICY IF EXISTS "profiles_select_own_or_admin" ON public.profiles;
 CREATE POLICY "profiles_select_own_or_admin"
   ON public.profiles FOR SELECT
   TO authenticated
   USING (id = auth.uid() OR public.is_admin());
 
+DROP POLICY IF EXISTS "profiles_update_own_name_or_admin" ON public.profiles;
 CREATE POLICY "profiles_update_own_name_or_admin"
   ON public.profiles FOR UPDATE
   TO authenticated
@@ -48,28 +50,33 @@ CREATE POLICY "profiles_update_own_name_or_admin"
   );
 
 -- 2. courses: publik/pelajar baca bila terbit; admin kelola semua
+DROP POLICY IF EXISTS "courses_select_published_or_admin" ON public.courses;
 CREATE POLICY "courses_select_published_or_admin"
   ON public.courses FOR SELECT
   TO anon, authenticated
   USING (status = 'terbit' OR public.is_admin());
 
+DROP POLICY IF EXISTS "courses_admin_insert" ON public.courses;
 CREATE POLICY "courses_admin_insert"
   ON public.courses FOR INSERT
   TO authenticated
   WITH CHECK (public.is_admin());
 
+DROP POLICY IF EXISTS "courses_admin_update" ON public.courses;
 CREATE POLICY "courses_admin_update"
   ON public.courses FOR UPDATE
   TO authenticated
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
 
+DROP POLICY IF EXISTS "courses_admin_delete" ON public.courses;
 CREATE POLICY "courses_admin_delete"
   ON public.courses FOR DELETE
   TO authenticated
   USING (public.is_admin());
 
 -- 3. modules: publik/pelajar baca bila kursus terbit; admin kelola semua
+DROP POLICY IF EXISTS "modules_select_published_or_admin" ON public.modules;
 CREATE POLICY "modules_select_published_or_admin"
   ON public.modules FOR SELECT
   TO anon, authenticated
@@ -82,23 +89,27 @@ CREATE POLICY "modules_select_published_or_admin"
     )
   );
 
+DROP POLICY IF EXISTS "modules_admin_insert" ON public.modules;
 CREATE POLICY "modules_admin_insert"
   ON public.modules FOR INSERT
   TO authenticated
   WITH CHECK (public.is_admin());
 
+DROP POLICY IF EXISTS "modules_admin_update" ON public.modules;
 CREATE POLICY "modules_admin_update"
   ON public.modules FOR UPDATE
   TO authenticated
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
 
+DROP POLICY IF EXISTS "modules_admin_delete" ON public.modules;
 CREATE POLICY "modules_admin_delete"
   ON public.modules FOR DELETE
   TO authenticated
   USING (public.is_admin());
 
 -- 4. lessons: publik hanya materi pratinjau pada kursus terbit; pelajar terdaftar atau pratinjau; admin semua
+DROP POLICY IF EXISTS "lessons_select_enrolled_preview_or_admin" ON public.lessons;
 CREATE POLICY "lessons_select_enrolled_preview_or_admin"
   ON public.lessons FOR SELECT
   TO anon, authenticated
@@ -125,23 +136,27 @@ CREATE POLICY "lessons_select_enrolled_preview_or_admin"
     )
   );
 
+DROP POLICY IF EXISTS "lessons_admin_insert" ON public.lessons;
 CREATE POLICY "lessons_admin_insert"
   ON public.lessons FOR INSERT
   TO authenticated
   WITH CHECK (public.is_admin());
 
+DROP POLICY IF EXISTS "lessons_admin_update" ON public.lessons;
 CREATE POLICY "lessons_admin_update"
   ON public.lessons FOR UPDATE
   TO authenticated
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
 
+DROP POLICY IF EXISTS "lessons_admin_delete" ON public.lessons;
 CREATE POLICY "lessons_admin_delete"
   ON public.lessons FOR DELETE
   TO authenticated
   USING (public.is_admin());
 
 -- 5. quizzes: baca bila kursus terbit; admin semua
+DROP POLICY IF EXISTS "quizzes_select_published_or_admin" ON public.quizzes;
 CREATE POLICY "quizzes_select_published_or_admin"
   ON public.quizzes FOR SELECT
   TO anon, authenticated
@@ -156,23 +171,27 @@ CREATE POLICY "quizzes_select_published_or_admin"
     )
   );
 
+DROP POLICY IF EXISTS "quizzes_admin_insert" ON public.quizzes;
 CREATE POLICY "quizzes_admin_insert"
   ON public.quizzes FOR INSERT
   TO authenticated
   WITH CHECK (public.is_admin());
 
+DROP POLICY IF EXISTS "quizzes_admin_update" ON public.quizzes;
 CREATE POLICY "quizzes_admin_update"
   ON public.quizzes FOR UPDATE
   TO authenticated
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
 
+DROP POLICY IF EXISTS "quizzes_admin_delete" ON public.quizzes;
 CREATE POLICY "quizzes_admin_delete"
   ON public.quizzes FOR DELETE
   TO authenticated
   USING (public.is_admin());
 
 -- 6. questions: TIDAK ada akses baca langsung untuk pelajar/publik; hanya admin
+DROP POLICY IF EXISTS "questions_admin_all" ON public.questions;
 CREATE POLICY "questions_admin_all"
   ON public.questions FOR ALL
   TO authenticated
@@ -180,11 +199,13 @@ CREATE POLICY "questions_admin_all"
   WITH CHECK (public.is_admin());
 
 -- 7. enrollments: pelajar baca & daftar milik sendiri pada kursus terbit; admin baca semua
+DROP POLICY IF EXISTS "enrollments_select_own_or_admin" ON public.enrollments;
 CREATE POLICY "enrollments_select_own_or_admin"
   ON public.enrollments FOR SELECT
   TO authenticated
   USING (user_id = auth.uid() OR public.is_admin());
 
+DROP POLICY IF EXISTS "enrollments_insert_own_published" ON public.enrollments;
 CREATE POLICY "enrollments_insert_own_published"
   ON public.enrollments FOR INSERT
   TO authenticated
@@ -200,17 +221,20 @@ CREATE POLICY "enrollments_insert_own_published"
     )
   );
 
+DROP POLICY IF EXISTS "enrollments_admin_delete" ON public.enrollments;
 CREATE POLICY "enrollments_admin_delete"
   ON public.enrollments FOR DELETE
   TO authenticated
   USING (public.is_admin());
 
 -- 8. lesson_progress: pelajar baca & catat progres milik sendiri jika terdaftar; admin baca semua
+DROP POLICY IF EXISTS "lesson_progress_select_own_or_admin" ON public.lesson_progress;
 CREATE POLICY "lesson_progress_select_own_or_admin"
   ON public.lesson_progress FOR SELECT
   TO authenticated
   USING (user_id = auth.uid() OR public.is_admin());
 
+DROP POLICY IF EXISTS "lesson_progress_insert_own_enrolled" ON public.lesson_progress;
 CREATE POLICY "lesson_progress_insert_own_enrolled"
   ON public.lesson_progress FOR INSERT
   TO authenticated
@@ -230,22 +254,26 @@ CREATE POLICY "lesson_progress_insert_own_enrolled"
   );
 
 -- 9. quiz_attempts: pelajar baca milik sendiri; penulisan skor hanya oleh admin/server
+DROP POLICY IF EXISTS "quiz_attempts_select_own_or_admin" ON public.quiz_attempts;
 CREATE POLICY "quiz_attempts_select_own_or_admin"
   ON public.quiz_attempts FOR SELECT
   TO authenticated
   USING (user_id = auth.uid() OR public.is_admin());
 
+DROP POLICY IF EXISTS "quiz_attempts_admin_insert" ON public.quiz_attempts;
 CREATE POLICY "quiz_attempts_admin_insert"
   ON public.quiz_attempts FOR INSERT
   TO authenticated
   WITH CHECK (public.is_admin());
 
 -- 10. submissions: pelajar baca & kirim milik sendiri (status harus menunggu, tanpa ulasan); admin kelola semua
+DROP POLICY IF EXISTS "submissions_select_own_or_admin" ON public.submissions;
 CREATE POLICY "submissions_select_own_or_admin"
   ON public.submissions FOR SELECT
   TO authenticated
   USING (user_id = auth.uid() OR public.is_admin());
 
+DROP POLICY IF EXISTS "submissions_insert_own" ON public.submissions;
 CREATE POLICY "submissions_insert_own"
   ON public.submissions FOR INSERT
   TO authenticated
@@ -264,6 +292,7 @@ CREATE POLICY "submissions_insert_own"
     )
   );
 
+DROP POLICY IF EXISTS "submissions_admin_update" ON public.submissions;
 CREATE POLICY "submissions_admin_update"
   ON public.submissions FOR UPDATE
   TO authenticated
@@ -271,11 +300,13 @@ CREATE POLICY "submissions_admin_update"
   WITH CHECK (public.is_admin());
 
 -- 11. certificates: pelajar baca milik sendiri; admin semua; publik lewat RPC verify_certificate
+DROP POLICY IF EXISTS "certificates_select_own_or_admin" ON public.certificates;
 CREATE POLICY "certificates_select_own_or_admin"
   ON public.certificates FOR SELECT
   TO authenticated
   USING (user_id = auth.uid() OR public.is_admin());
 
+DROP POLICY IF EXISTS "certificates_admin_all" ON public.certificates;
 CREATE POLICY "certificates_admin_all"
   ON public.certificates FOR ALL
   TO authenticated
