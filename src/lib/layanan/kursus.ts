@@ -1,0 +1,379 @@
+import { createOptionalClient } from "@/lib/supabase/server";
+import type { CourseLevel, CourseStatus } from "@/types/database";
+import { getCurrentUser } from "./auth";
+import {
+  canAccessLesson,
+  filterCourses,
+  flattenCourseLessons,
+  getLessonNeighbors,
+  type LessonSummary,
+  type ModuleWithLessons,
+  type OrderedLessonItem,
+} from "./kursus-utils";
+import { FALLBACK_COURSES } from "./seed-fallback";
+
+export interface CatalogCourseItem {
+  id: string;
+  slug: string;
+  judul: string;
+  deskripsi: string;
+  level: CourseLevel;
+  estimasi_jam: number;
+  status: CourseStatus;
+  module_count: number;
+}
+
+export interface PublishedCourseDetail {
+  id: string;
+  slug: string;
+  judul: string;
+  deskripsi: string;
+  level: CourseLevel;
+  estimasi_jam: number;
+  apa_dipelajari: string;
+  prasyarat: string;
+  status: CourseStatus;
+  modul_berurutan: boolean;
+  modules: ModuleWithLessons[];
+  isEnrolled: boolean;
+  firstLessonSlug: string | null;
+  usingFallbackData: boolean;
+}
+
+export interface LessonPageResult {
+  course: {
+    id: string;
+    slug: string;
+    judul: string;
+    status: CourseStatus;
+    modul_berurutan: boolean;
+  };
+  modules: ModuleWithLessons[];
+  lesson: {
+    id: string;
+    module_id: string;
+    slug: string;
+    judul: string;
+    konten_md: string;
+    urutan: number;
+    estimasi_menit: number;
+    pratinjau: boolean;
+  };
+  currentModule: ModuleWithLessons;
+  prevLesson: OrderedLessonItem | null;
+  nextLesson: OrderedLessonItem | null;
+  isEnrolled: boolean;
+  isAuthenticated: boolean;
+  isAdmin: boolean;
+  usingFallbackData: boolean;
+}
+
+export async function listPublishedCourses(params?: {
+  q?: string;
+  level?: string;
+}): Promise<{ courses: CatalogCourseItem[]; usingFallbackData: boolean }> {
+  const supabase = await createOptionalClient();
+
+  if (!supabase) {
+    const mapped: CatalogCourseItem[] = FALLBACK_COURSES.map((c) => ({
+      id: c.id,
+      slug: c.slug,
+      judul: c.judul,
+      deskripsi: c.deskripsi,
+      level: c.level,
+      estimasi_jam: c.estimasi_jam,
+      status: c.status,
+      module_count: c.modules.length,
+    }));
+    return {
+      courses: filterCourses(mapped, params?.q, params?.level),
+      usingFallbackData: true,
+    };
+  }
+
+  const { data: coursesData, error } = await supabase
+    .from("courses")
+    .select("id, slug, judul, deskripsi, level, estimasi_jam, status, modules(id)")
+    .eq("status", "terbit")
+    .order("created_at", { ascending: true });
+
+  if (error || !coursesData) {
+    return { courses: [], usingFallbackData: false };
+  }
+
+  const items: CatalogCourseItem[] = coursesData.map((course) => ({
+    id: course.id,
+    slug: course.slug,
+    judul: course.judul,
+    deskripsi: course.deskripsi,
+    level: course.level,
+    estimasi_jam: course.estimasi_jam,
+    status: course.status,
+    module_count: Array.isArray(course.modules) ? course.modules.length : 0,
+  }));
+
+  return {
+    courses: filterCourses(items, params?.q, params?.level),
+    usingFallbackData: false,
+  };
+}
+
+export async function getPublishedCourseDetail(
+  slug: string
+): Promise<PublishedCourseDetail | null> {
+  const supabase = await createOptionalClient();
+  const session = await getCurrentUser();
+
+  if (!supabase) {
+    const course = FALLBACK_COURSES.find(
+      (c) => c.slug === slug && c.status === "terbit"
+    );
+    if (!course) return null;
+    const flat = flattenCourseLessons(course.modules);
+    return {
+      id: course.id,
+      slug: course.slug,
+      judul: course.judul,
+      deskripsi: course.deskripsi,
+      level: course.level,
+      estimasi_jam: course.estimasi_jam,
+      apa_dipelajari: course.apa_dipelajari,
+      prasyarat: course.prasyarat,
+      status: course.status,
+      modul_berurutan: course.modul_berurutan,
+      modules: course.modules,
+      isEnrolled: false,
+      firstLessonSlug: flat[0]?.slug ?? null,
+      usingFallbackData: true,
+    };
+  }
+
+  const { data: course } = await supabase
+    .from("courses")
+    .select("*")
+    .eq("slug", slug)
+    .single();
+
+  const isAdmin = session?.profile.role === "admin";
+  if (!course || (course.status !== "terbit" && !isAdmin)) {
+    return null;
+  }
+
+  const { data: modulesRaw } = await supabase
+    .from("modules")
+    .select(
+      "id, course_id, judul, urutan, quizzes(id, judul), lessons(id, module_id, slug, judul, urutan, estimasi_menit, pratinjau)"
+    )
+    .eq("course_id", course.id)
+    .order("urutan", { ascending: true });
+
+  const modules: ModuleWithLessons[] = (modulesRaw ?? []).map((mod) => {
+    const quizObj = Array.isArray(mod.quizzes)
+      ? mod.quizzes[0] ?? null
+      : mod.quizzes ?? null;
+    const lessonList: LessonSummary[] = Array.isArray(mod.lessons)
+      ? [...mod.lessons].sort((a, b) => a.urutan - b.urutan)
+      : [];
+
+    return {
+      id: mod.id,
+      course_id: mod.course_id,
+      judul: mod.judul,
+      urutan: mod.urutan,
+      quiz_id: quizObj?.id ?? null,
+      quiz_judul: quizObj?.judul ?? null,
+      lessons: lessonList,
+    };
+  });
+
+  let isEnrolled = false;
+  if (session) {
+    const { data: enrollment } = await supabase
+      .from("enrollments")
+      .select("id")
+      .eq("user_id", session.userId)
+      .eq("course_id", course.id)
+      .maybeSingle();
+    isEnrolled = Boolean(enrollment);
+  }
+
+  const flat = flattenCourseLessons(modules);
+
+  return {
+    id: course.id,
+    slug: course.slug,
+    judul: course.judul,
+    deskripsi: course.deskripsi,
+    level: course.level,
+    estimasi_jam: course.estimasi_jam,
+    apa_dipelajari: course.apa_dipelajari,
+    prasyarat: course.prasyarat,
+    status: course.status,
+    modul_berurutan: course.modul_berurutan,
+    modules,
+    isEnrolled,
+    firstLessonSlug: flat[0]?.slug ?? null,
+    usingFallbackData: false,
+  };
+}
+
+export async function getLessonPageData(
+  courseSlug: string,
+  lessonSlug: string
+): Promise<
+  | { status: "not_found" }
+  | { status: "unauthenticated" }
+  | { status: "not_enrolled"; courseSlug: string }
+  | { status: "ok"; data: LessonPageResult }
+> {
+  const supabase = await createOptionalClient();
+  const session = await getCurrentUser();
+
+  if (!supabase) {
+    const course = FALLBACK_COURSES.find(
+      (c) => c.slug === courseSlug && c.status === "terbit"
+    );
+    if (!course) return { status: "not_found" };
+
+    const flat = flattenCourseLessons(course.modules);
+    const target = flat.find((l) => l.slug === lessonSlug);
+    if (!target) return { status: "not_found" };
+
+    const currentModule = course.modules.find((m) => m.id === target.module_id);
+    const fullLesson = currentModule?.lessons.find((l) => l.id === target.id);
+    if (!currentModule || !fullLesson) return { status: "not_found" };
+
+    if (!fullLesson.pratinjau) {
+      return { status: "unauthenticated" };
+    }
+
+    const { prev, next } = getLessonNeighbors(course.modules, fullLesson.id);
+
+    return {
+      status: "ok",
+      data: {
+        course: {
+          id: course.id,
+          slug: course.slug,
+          judul: course.judul,
+          status: course.status,
+          modul_berurutan: course.modul_berurutan,
+        },
+        modules: course.modules,
+        lesson: fullLesson,
+        currentModule,
+        prevLesson: prev,
+        nextLesson: next,
+        isEnrolled: false,
+        isAuthenticated: false,
+        isAdmin: false,
+        usingFallbackData: true,
+      },
+    };
+  }
+
+  const { data: course } = await supabase
+    .from("courses")
+    .select("id, slug, judul, status, modul_berurutan")
+    .eq("slug", courseSlug)
+    .single();
+
+  const isAdmin = session?.profile.role === "admin";
+  if (!course || (course.status !== "terbit" && !isAdmin)) {
+    return { status: "not_found" };
+  }
+
+  const { data: modulesRaw } = await supabase
+    .from("modules")
+    .select(
+      "id, course_id, judul, urutan, quizzes(id, judul), lessons(id, module_id, slug, judul, urutan, estimasi_menit, pratinjau)"
+    )
+    .eq("course_id", course.id)
+    .order("urutan", { ascending: true });
+
+  const modules: ModuleWithLessons[] = (modulesRaw ?? []).map((mod) => {
+    const quizObj = Array.isArray(mod.quizzes)
+      ? mod.quizzes[0] ?? null
+      : mod.quizzes ?? null;
+    const lessonList: LessonSummary[] = Array.isArray(mod.lessons)
+      ? [...mod.lessons].sort((a, b) => a.urutan - b.urutan)
+      : [];
+
+    return {
+      id: mod.id,
+      course_id: mod.course_id,
+      judul: mod.judul,
+      urutan: mod.urutan,
+      quiz_id: quizObj?.id ?? null,
+      quiz_judul: quizObj?.judul ?? null,
+      lessons: lessonList,
+    };
+  });
+
+  const flat = flattenCourseLessons(modules);
+  const summary = flat.find((l) => l.slug === lessonSlug);
+  if (!summary) {
+    return { status: "not_found" };
+  }
+
+  let isEnrolled = false;
+  if (session) {
+    const { data: enrollment } = await supabase
+      .from("enrollments")
+      .select("id")
+      .eq("user_id", session.userId)
+      .eq("course_id", course.id)
+      .maybeSingle();
+    isEnrolled = Boolean(enrollment);
+  }
+
+  const allowed = canAccessLesson({
+    isPublishedCourse: course.status === "terbit",
+    isPreviewLesson: summary.pratinjau,
+    isEnrolled,
+    isAdmin,
+  });
+
+  if (!allowed) {
+    if (!session) {
+      return { status: "unauthenticated" };
+    }
+    return { status: "not_enrolled", courseSlug: course.slug };
+  }
+
+  const { data: lesson } = await supabase
+    .from("lessons")
+    .select("*")
+    .eq("id", summary.id)
+    .single();
+
+  const currentModule = modules.find((m) => m.id === summary.module_id);
+  if (!lesson || !currentModule) {
+    return { status: "not_found" };
+  }
+
+  const { prev, next } = getLessonNeighbors(modules, lesson.id);
+
+  return {
+    status: "ok",
+    data: {
+      course: {
+        id: course.id,
+        slug: course.slug,
+        judul: course.judul,
+        status: course.status,
+        modul_berurutan: course.modul_berurutan,
+      },
+      modules,
+      lesson,
+      currentModule,
+      prevLesson: prev,
+      nextLesson: next,
+      isEnrolled,
+      isAuthenticated: Boolean(session),
+      isAdmin,
+      usingFallbackData: false,
+    },
+  };
+}
+
