@@ -10,6 +10,7 @@ import {
   type ModuleWithLessons,
   type OrderedLessonItem,
 } from "./kursus-utils";
+import { getLockedModuleIds } from "./progres-utils";
 import { FALLBACK_COURSES } from "./seed-fallback";
 
 export interface CatalogCourseItem {
@@ -65,6 +66,12 @@ export interface LessonPageResult {
   isEnrolled: boolean;
   isAuthenticated: boolean;
   isAdmin: boolean;
+  completedLessonIds: string[];
+  passedQuizIds: string[];
+  lockedModuleIds: string[];
+  isCurrentLessonCompleted: boolean;
+  nextActionHref: string | null;
+  nextActionLabel: string | null;
   usingFallbackData: boolean;
 }
 
@@ -224,6 +231,7 @@ export async function getLessonPageData(
   | { status: "not_found" }
   | { status: "unauthenticated" }
   | { status: "not_enrolled"; courseSlug: string }
+  | { status: "locked"; redirectHref: string }
   | { status: "ok"; data: LessonPageResult }
 > {
   const supabase = await createOptionalClient();
@@ -267,6 +275,14 @@ export async function getLessonPageData(
         isEnrolled: false,
         isAuthenticated: false,
         isAdmin: false,
+        completedLessonIds: [],
+        passedQuizIds: [],
+        lockedModuleIds: [],
+        isCurrentLessonCompleted: false,
+        nextActionHref: next
+          ? `/belajar/${course.slug}/${next.slug}`
+          : null,
+        nextActionLabel: next ? `Berikutnya: ${next.judul}` : null,
         usingFallbackData: true,
       },
     };
@@ -352,7 +368,73 @@ export async function getLessonPageData(
     return { status: "not_found" };
   }
 
+  let completedLessonIds: string[] = [];
+  let passedQuizIds: string[] = [];
+
+  if (session && (isEnrolled || isAdmin)) {
+    const allLessonIds = flat.map((l) => l.id);
+    const quizIds = modules
+      .map((m) => m.quiz_id)
+      .filter((id): id is string => Boolean(id));
+
+    const [{ data: progressRows }, { data: attemptRows }] = await Promise.all([
+      allLessonIds.length
+        ? supabase
+            .from("lesson_progress")
+            .select("lesson_id")
+            .eq("user_id", session.userId)
+            .in("lesson_id", allLessonIds)
+        : Promise.resolve({ data: [] }),
+      quizIds.length
+        ? supabase
+            .from("quiz_attempts")
+            .select("quiz_id, lulus")
+            .eq("user_id", session.userId)
+            .in("quiz_id", quizIds)
+            .eq("lulus", true)
+        : Promise.resolve({ data: [] }),
+    ]);
+
+    completedLessonIds = (progressRows ?? []).map((r) => r.lesson_id);
+    passedQuizIds = Array.from(
+      new Set((attemptRows ?? []).map((r) => r.quiz_id))
+    );
+  }
+
+  const lockedModuleIds =
+    isAdmin || !isEnrolled
+      ? []
+      : getLockedModuleIds(modules, passedQuizIds, course.modul_berurutan);
+
+  if (lockedModuleIds.includes(currentModule.id)) {
+    const blockingMod = modules.find(
+      (m) => m.quiz_id && !passedQuizIds.includes(m.quiz_id)
+    );
+    return {
+      status: "locked",
+      redirectHref: blockingMod?.quiz_id
+        ? `/kuis/${blockingMod.quiz_id}`
+        : `/kursus/${course.slug}`,
+    };
+  }
+
   const { prev, next } = getLessonNeighbors(modules, lesson.id);
+  const isLastLessonInModule =
+    currentModule.lessons[currentModule.lessons.length - 1]?.id === lesson.id;
+
+  let nextActionHref: string | null = null;
+  let nextActionLabel: string | null = null;
+
+  if (isLastLessonInModule && currentModule.quiz_id && isEnrolled) {
+    nextActionHref = `/kuis/${currentModule.quiz_id}`;
+    nextActionLabel = `Kerjakan kuis: ${currentModule.quiz_judul ?? "Kuis Modul"}`;
+  } else if (next && (isEnrolled || next.pratinjau)) {
+    nextActionHref = `/belajar/${course.slug}/${next.slug}`;
+    nextActionLabel = `Berikutnya: ${next.judul}`;
+  } else if (!next && isEnrolled) {
+    nextActionHref = `/proyek/${course.slug}`;
+    nextActionLabel = "Lanjut ke Proyek Akhir";
+  }
 
   return {
     status: "ok",
@@ -372,6 +454,12 @@ export async function getLessonPageData(
       isEnrolled,
       isAuthenticated: Boolean(session),
       isAdmin,
+      completedLessonIds,
+      passedQuizIds,
+      lockedModuleIds,
+      isCurrentLessonCompleted: completedLessonIds.includes(lesson.id),
+      nextActionHref,
+      nextActionLabel,
       usingFallbackData: false,
     },
   };

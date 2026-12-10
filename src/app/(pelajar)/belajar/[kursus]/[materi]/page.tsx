@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight } from "lucide-react";
 import { BelajarShell } from "@/components/belajar/belajar-shell";
 import { MarkdownRenderer } from "@/components/markdown/markdown-renderer";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { getLessonPageData } from "@/lib/layanan/kursus";
+import { markLessonCompleteAction } from "./actions";
 
 export async function generateMetadata({
   params,
@@ -41,6 +42,9 @@ async function BelajarContent({
   if (result.status === "not_enrolled") {
     redirect(`/kursus/${result.courseSlug}?perluDaftar=1`);
   }
+  if (result.status === "locked") {
+    redirect(result.redirectHref);
+  }
 
   const {
     course,
@@ -50,7 +54,15 @@ async function BelajarContent({
     prevLesson,
     nextLesson,
     isEnrolled,
+    completedLessonIds,
+    passedQuizIds,
+    lockedModuleIds,
+    isCurrentLessonCompleted,
+    nextActionHref,
+    nextActionLabel,
   } = result.data;
+
+  const currentHref = `/belajar/${course.slug}/${lesson.slug}`;
 
   return (
     <BelajarShell
@@ -58,6 +70,9 @@ async function BelajarContent({
       courseTitle={course.judul}
       currentLessonId={lesson.id}
       modules={modules}
+      completedLessonIds={completedLessonIds}
+      passedQuizIds={passedQuizIds}
+      lockedModuleIds={lockedModuleIds}
       isEnrolled={isEnrolled}
     >
       <article className="mx-auto max-w-[72ch] space-y-6">
@@ -82,6 +97,9 @@ async function BelajarContent({
             <span>·</span>
             <span>±{lesson.estimasi_menit} menit baca</span>
             {lesson.pratinjau ? <Badge variant="outline">Pratinjau</Badge> : null}
+            {isCurrentLessonCompleted ? (
+              <Badge variant="success">Selesai</Badge>
+            ) : null}
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             {lesson.judul}
@@ -90,49 +108,89 @@ async function BelajarContent({
 
         <MarkdownRenderer content={lesson.konten_md} />
 
-        <footer className="mt-10 flex flex-col gap-3 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            {prevLesson ? (
-              <Link
-                href={`/belajar/${course.slug}/${prevLesson.slug}`}
-                className={buttonVariants({
-                  variant: "outline",
-                  className: "w-full justify-start sm:w-auto",
-                })}
-              >
-                <ChevronLeft className="size-4" />
-                <span>Sebelumnya: {prevLesson.judul}</span>
-              </Link>
-            ) : (
-              <span className="text-xs text-muted-foreground">
-                Ini adalah materi pertama.
-              </span>
-            )}
-          </div>
+        <footer className="mt-10 space-y-4 border-t border-border pt-6">
+          {isEnrolled ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/30 p-4">
+              <div className="text-sm">
+                {isCurrentLessonCompleted ? (
+                  <span className="inline-flex items-center gap-2 font-medium text-success">
+                    <CheckCircle2 className="size-4" />
+                    Materi ini sudah ditandai selesai.
+                  </span>
+                ) : (
+                  <span className="text-muted-foreground">
+                    Sudah memahami materi ini? Tandai selesai untuk mencatat
+                    progres Anda.
+                  </span>
+                )}
+              </div>
+              <form action={markLessonCompleteAction}>
+                <input type="hidden" name="lessonId" value={lesson.id} />
+                <input type="hidden" name="courseSlug" value={course.slug} />
+                <input
+                  type="hidden"
+                  name="nextHref"
+                  value={nextActionHref ?? currentHref}
+                />
+                <Button
+                  type="submit"
+                  variant={isCurrentLessonCompleted ? "outline" : "default"}
+                >
+                  <CheckCircle2 className="size-4" />
+                  <span>
+                    {isCurrentLessonCompleted
+                      ? nextActionLabel ?? "Sudah selesai"
+                      : "Tandai selesai & lanjut"}
+                  </span>
+                </Button>
+              </form>
+            </div>
+          ) : null}
 
-          <div>
-            {nextLesson && (isEnrolled || nextLesson.pratinjau) ? (
-              <Link
-                href={`/belajar/${course.slug}/${nextLesson.slug}`}
-                className={buttonVariants({
-                  variant: "default",
-                  className: "w-full justify-end sm:w-auto",
-                })}
-              >
-                <span>Berikutnya: {nextLesson.judul}</span>
-                <ChevronRight className="size-4" />
-              </Link>
-            ) : nextLesson ? (
-              <Link
-                href={`/kursus/${course.slug}`}
-                className={buttonVariants({
-                  variant: "default",
-                  className: "w-full sm:w-auto",
-                })}
-              >
-                Daftar untuk lanjut
-              </Link>
-            ) : null}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              {prevLesson ? (
+                <Link
+                  href={`/belajar/${course.slug}/${prevLesson.slug}`}
+                  className={buttonVariants({
+                    variant: "outline",
+                    className: "w-full justify-start sm:w-auto",
+                  })}
+                >
+                  <ChevronLeft className="size-4" />
+                  <span>Sebelumnya: {prevLesson.judul}</span>
+                </Link>
+              ) : (
+                <span className="text-xs text-muted-foreground">
+                  Ini adalah materi pertama.
+                </span>
+              )}
+            </div>
+
+            <div>
+              {nextActionHref && nextActionLabel ? (
+                <Link
+                  href={nextActionHref}
+                  className={buttonVariants({
+                    variant: isEnrolled ? "outline" : "default",
+                    className: "w-full justify-end sm:w-auto",
+                  })}
+                >
+                  <span>{nextActionLabel}</span>
+                  <ChevronRight className="size-4" />
+                </Link>
+              ) : nextLesson && !isEnrolled ? (
+                <Link
+                  href={`/kursus/${course.slug}`}
+                  className={buttonVariants({
+                    variant: "default",
+                    className: "w-full sm:w-auto",
+                  })}
+                >
+                  Daftar untuk lanjut
+                </Link>
+              ) : null}
+            </div>
           </div>
         </footer>
       </article>
@@ -158,4 +216,3 @@ export default function BelajarPage({
     </Suspense>
   );
 }
-
