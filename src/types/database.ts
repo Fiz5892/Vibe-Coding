@@ -459,6 +459,22 @@ export interface Database {
         Args: Record<PropertyKey, never>;
         Returns: boolean;
       };
+      is_enrolled_in_module: {
+        Args: { p_module_id: string };
+        Returns: boolean;
+      };
+      get_course_syllabus: {
+        Args: { p_course_id: string };
+        Returns: {
+          id: string;
+          module_id: string;
+          slug: string;
+          judul: string;
+          urutan: number;
+          estimasi_menit: number;
+          pratinjau: boolean;
+        }[];
+      };
       get_quiz_questions: {
         Args: { p_quiz_id: string };
         Returns: {

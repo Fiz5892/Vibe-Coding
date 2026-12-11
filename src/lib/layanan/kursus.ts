@@ -1,5 +1,6 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createOptionalClient } from "@/lib/supabase/server";
-import type { CourseLevel, CourseStatus } from "@/types/database";
+import type { CourseLevel, CourseStatus, Database } from "@/types/database";
 import { getCurrentUser } from "./auth";
 import {
   canAccessLesson,
@@ -73,6 +74,63 @@ export interface LessonPageResult {
   nextActionHref: string | null;
   nextActionLabel: string | null;
   usingFallbackData: boolean;
+}
+
+async function loadModulesWithSyllabus(
+  supabase: SupabaseClient<Database>,
+  courseId: string
+): Promise<ModuleWithLessons[]> {
+  const [{ data: modulesRaw }, { data: syllabusRows, error: rpcError }] =
+    await Promise.all([
+      supabase
+        .from("modules")
+        .select("id, course_id, judul, urutan, quizzes(id, judul)")
+        .eq("course_id", courseId)
+        .order("urutan", { ascending: true }),
+      supabase.rpc("get_course_syllabus", { p_course_id: courseId }),
+    ]);
+
+  const lessonsByModule = new Map<string, LessonSummary[]>();
+  if (!rpcError && Array.isArray(syllabusRows)) {
+    for (const row of syllabusRows) {
+      const list = lessonsByModule.get(row.module_id) ?? [];
+      list.push(row);
+      lessonsByModule.set(row.module_id, list);
+    }
+  } else {
+    const moduleIds = (modulesRaw ?? []).map((m) => m.id);
+    if (moduleIds.length > 0) {
+      const { data: fallbackLessons } = await supabase
+        .from("lessons")
+        .select("id, module_id, slug, judul, urutan, estimasi_menit, pratinjau")
+        .in("module_id", moduleIds)
+        .order("urutan", { ascending: true });
+      for (const row of fallbackLessons ?? []) {
+        const list = lessonsByModule.get(row.module_id) ?? [];
+        list.push(row);
+        lessonsByModule.set(row.module_id, list);
+      }
+    }
+  }
+
+  return (modulesRaw ?? []).map((mod) => {
+    const quizObj = Array.isArray(mod.quizzes)
+      ? mod.quizzes[0] ?? null
+      : mod.quizzes ?? null;
+    const lessons = [...(lessonsByModule.get(mod.id) ?? [])].sort(
+      (a, b) => a.urutan - b.urutan
+    );
+
+    return {
+      id: mod.id,
+      course_id: mod.course_id,
+      judul: mod.judul,
+      urutan: mod.urutan,
+      quiz_id: quizObj?.id ?? null,
+      quiz_judul: quizObj?.judul ?? null,
+      lessons,
+    };
+  });
 }
 
 export async function listPublishedCourses(params?: {
@@ -166,32 +224,7 @@ export async function getPublishedCourseDetail(
     return null;
   }
 
-  const { data: modulesRaw } = await supabase
-    .from("modules")
-    .select(
-      "id, course_id, judul, urutan, quizzes(id, judul), lessons(id, module_id, slug, judul, urutan, estimasi_menit, pratinjau)"
-    )
-    .eq("course_id", course.id)
-    .order("urutan", { ascending: true });
-
-  const modules: ModuleWithLessons[] = (modulesRaw ?? []).map((mod) => {
-    const quizObj = Array.isArray(mod.quizzes)
-      ? mod.quizzes[0] ?? null
-      : mod.quizzes ?? null;
-    const lessonList: LessonSummary[] = Array.isArray(mod.lessons)
-      ? [...mod.lessons].sort((a, b) => a.urutan - b.urutan)
-      : [];
-
-    return {
-      id: mod.id,
-      course_id: mod.course_id,
-      judul: mod.judul,
-      urutan: mod.urutan,
-      quiz_id: quizObj?.id ?? null,
-      quiz_judul: quizObj?.judul ?? null,
-      lessons: lessonList,
-    };
-  });
+  const modules = await loadModulesWithSyllabus(supabase, course.id);
 
   let isEnrolled = false;
   if (session) {
@@ -299,32 +332,7 @@ export async function getLessonPageData(
     return { status: "not_found" };
   }
 
-  const { data: modulesRaw } = await supabase
-    .from("modules")
-    .select(
-      "id, course_id, judul, urutan, quizzes(id, judul), lessons(id, module_id, slug, judul, urutan, estimasi_menit, pratinjau)"
-    )
-    .eq("course_id", course.id)
-    .order("urutan", { ascending: true });
-
-  const modules: ModuleWithLessons[] = (modulesRaw ?? []).map((mod) => {
-    const quizObj = Array.isArray(mod.quizzes)
-      ? mod.quizzes[0] ?? null
-      : mod.quizzes ?? null;
-    const lessonList: LessonSummary[] = Array.isArray(mod.lessons)
-      ? [...mod.lessons].sort((a, b) => a.urutan - b.urutan)
-      : [];
-
-    return {
-      id: mod.id,
-      course_id: mod.course_id,
-      judul: mod.judul,
-      urutan: mod.urutan,
-      quiz_id: quizObj?.id ?? null,
-      quiz_judul: quizObj?.judul ?? null,
-      lessons: lessonList,
-    };
-  });
+  const modules = await loadModulesWithSyllabus(supabase, course.id);
 
   const flat = flattenCourseLessons(modules);
   const summary = flat.find((l) => l.slug === lessonSlug);
