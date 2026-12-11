@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ArrowRight, BookOpen, Clock, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -42,27 +43,29 @@ async function KatalogContent({
           className="rounded-xl border border-border bg-muted/50 px-4 py-3 text-sm text-muted-foreground"
         >
           Menampilkan data contoh sementara karena koneksi Supabase belum
-          dikonfigurasi di `.env.local`.
+          dikonfigurasi di `.env`.
         </div>
       ) : null}
 
       <form
         method="GET"
         action="/kursus"
-        className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center"
+        className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-2xs sm:flex-row sm:items-center"
       >
-        <div className="flex-1">
+        <div className="relative flex-1">
           <label htmlFor="q" className="sr-only">
             Cari kursus
           </label>
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             id="q"
             name="q"
             defaultValue={q}
+            className="pl-9"
             placeholder="Cari judul atau topik kursus..."
           />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="level" className="sr-only">
             Filter level
           </label>
@@ -89,8 +92,9 @@ async function KatalogContent({
       </form>
 
       {courses.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border bg-card p-10 text-center">
-          <p className="text-base font-medium text-foreground">
+        <div className="rounded-2xl border border-dashed border-border bg-card p-12 text-center">
+          <BookOpen className="mx-auto mb-3 size-8 text-muted-foreground" />
+          <p className="text-base font-semibold text-foreground">
             Tidak ada kursus yang cocok
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -101,16 +105,22 @@ async function KatalogContent({
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {courses.map((course) => (
-            <Card key={course.id} className="justify-between">
-              <CardHeader>
+            <Card
+              key={course.id}
+              className="justify-between transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
+            >
+              <CardHeader className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <Badge variant="secondary">{course.level}</Badge>
-                  <span className="text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Clock className="size-3.5" />
                     ±{course.estimasi_jam} jam · {course.module_count} modul
                   </span>
                 </div>
-                <CardTitle className="mt-2 text-lg">{course.judul}</CardTitle>
-                <CardDescription>{course.deskripsi}</CardDescription>
+                <CardTitle className="text-lg">{course.judul}</CardTitle>
+                <CardDescription className="leading-relaxed">
+                  {course.deskripsi}
+                </CardDescription>
               </CardHeader>
               <CardContent />
               <CardFooter>
@@ -118,10 +128,11 @@ async function KatalogContent({
                   href={`/kursus/${course.slug}`}
                   className={buttonVariants({
                     variant: "default",
-                    className: "w-full",
+                    className: "w-full justify-between",
                   })}
                 >
-                  Lihat detail &amp; silabus
+                  <span>Lihat detail &amp; silabus</span>
+                  <ArrowRight className="size-4" />
                 </Link>
               </CardFooter>
             </Card>
@@ -138,26 +149,30 @@ export default function KatalogPage({
   searchParams: Promise<{ q?: string; level?: string }>;
 }) {
   return (
-    <div className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6">
-      <div className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">
-          Katalog Kursus
-        </h1>
-        <p className="text-base text-muted-foreground">
-          Pilih kursus terstruktur untuk memahami konsep software bersama AI.
-        </p>
-      </div>
+    <div>
+      <section className="border-b border-border/70 bg-gradient-to-b from-primary/5 to-background">
+        <div className="mx-auto max-w-6xl space-y-2 px-4 py-10 sm:px-6">
+          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+            Katalog Kursus
+          </h1>
+          <p className="max-w-2xl text-base text-muted-foreground">
+            Pilih kursus terstruktur untuk memahami konsep software bersama AI,
+            lengkap dengan kuis dan proyek akhir.
+          </p>
+        </div>
+      </section>
 
-      <Suspense
-        fallback={
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="h-56 animate-pulse rounded-xl border border-border bg-card" />
-          </div>
-        }
-      >
-        <KatalogContent searchParams={searchParams} />
-      </Suspense>
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <Suspense
+          fallback={
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="h-56 animate-pulse rounded-2xl border border-border bg-card" />
+            </div>
+          }
+        >
+          <KatalogContent searchParams={searchParams} />
+        </Suspense>
+      </div>
     </div>
   );
 }
-

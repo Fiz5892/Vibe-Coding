@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Circle,
   ClipboardCheck,
+  Code2,
   Lock,
   Menu,
   X,
@@ -16,6 +17,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { ModuleWithLessons } from "@/lib/layanan/kursus-utils";
+import { calculateProgressPercentage } from "@/lib/layanan/progres-utils";
 
 interface BelajarShellProps {
   courseSlug: string;
@@ -55,35 +57,80 @@ export function BelajarShell({
     [lockedModuleIds]
   );
 
+  const totalLessons = React.useMemo(
+    () => modules.reduce((sum, m) => sum + m.lessons.length, 0),
+    [modules]
+  );
+  const progressPercent = calculateProgressPercentage(
+    completedLessonIds.length,
+    totalLessons
+  );
+
   const sidebarContent = (
     <nav aria-label="Silabus kursus" className="space-y-5">
-      <div>
+      <div className="space-y-3 rounded-xl border border-border bg-card p-3.5 shadow-2xs">
         <Link
           href={`/kursus/${courseSlug}`}
-          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
+          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-primary"
         >
           <ChevronLeft className="size-3.5" />
           Detail kursus
         </Link>
-        <h2 className="mt-2 text-base font-semibold text-foreground">
-          {courseTitle}
-        </h2>
+        <h2 className="text-sm font-semibold text-foreground">{courseTitle}</h2>
+
+        {isEnrolled ? (
+          <div className="space-y-1.5 pt-1">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">
+                {completedLessonIds.length} / {totalLessons} materi
+              </span>
+              <span
+                className={`font-semibold ${
+                  progressPercent === 100 ? "text-success" : "text-primary"
+                }`}
+              >
+                {progressPercent}%
+              </span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+              <div
+                className={`h-full transition-all duration-300 ${
+                  progressPercent === 100 ? "bg-success" : "bg-primary"
+                }`}
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+          </div>
+        ) : null}
       </div>
 
-      <div className="space-y-4">
-        {modules.map((mod) => {
+      <div className="space-y-5">
+        {modules.map((mod, modIdx) => {
           const isModuleLocked = lockedModuleSet.has(mod.id);
+          const doneInModule = mod.lessons.filter((l) =>
+            completedSet.has(l.id)
+          ).length;
+
           return (
             <div key={mod.id} className="space-y-1.5">
               <div className="flex items-center justify-between gap-2 px-1">
-                <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                  {mod.judul}
-                </p>
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded bg-muted font-mono text-[11px] font-semibold text-muted-foreground">
+                    {String(modIdx + 1).padStart(2, "0")}
+                  </span>
+                  <p className="truncate text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                    {mod.judul}
+                  </p>
+                </div>
                 {isModuleLocked ? (
                   <Lock
                     aria-label="Modul terkunci"
                     className="size-3.5 shrink-0 text-muted-foreground"
                   />
+                ) : isEnrolled && mod.lessons.length > 0 ? (
+                  <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
+                    {doneInModule}/{mod.lessons.length}
+                  </span>
                 ) : null}
               </div>
 
@@ -98,7 +145,7 @@ export function BelajarShell({
                     return (
                       <li
                         key={lesson.id}
-                        className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-muted-foreground/70"
+                        className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-muted-foreground/65"
                       >
                         <Lock className="size-3.5 shrink-0" />
                         <span className="truncate">{lesson.judul}</span>
@@ -112,17 +159,23 @@ export function BelajarShell({
                         href={`/belajar/${courseSlug}/${lesson.slug}`}
                         onClick={() => setSidebarOpen(false)}
                         aria-current={isActive ? "page" : undefined}
-                        className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm transition-colors ${
+                        className={`flex items-center justify-between gap-2 rounded-lg border-l-2 px-2.5 py-2 text-sm transition-colors ${
                           isActive
-                            ? "bg-primary/10 font-medium text-primary"
-                            : "text-foreground hover:bg-muted"
+                            ? "border-primary bg-primary/10 font-medium text-primary"
+                            : "border-transparent text-foreground/90 hover:bg-muted"
                         }`}
                       >
                         <span className="flex min-w-0 items-center gap-2">
                           {isDone ? (
                             <CheckCircle2 className="size-4 shrink-0 text-success" />
                           ) : (
-                            <Circle className="size-3.5 shrink-0 text-muted-foreground" />
+                            <Circle
+                              className={`size-3.5 shrink-0 ${
+                                isActive
+                                  ? "text-primary"
+                                  : "text-muted-foreground"
+                              }`}
+                            />
                           )}
                           <span className="truncate">{lesson.judul}</span>
                         </span>
@@ -141,7 +194,7 @@ export function BelajarShell({
                     <Link
                       href={`/kuis/${mod.quiz_id}`}
                       onClick={() => setSidebarOpen(false)}
-                      className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-sm text-foreground transition-colors hover:bg-muted"
+                      className="flex items-center justify-between gap-2 rounded-lg border-l-2 border-transparent px-2.5 py-2 text-sm text-foreground transition-colors hover:bg-muted"
                     >
                       <span className="flex min-w-0 items-center gap-2">
                         <ClipboardCheck
@@ -189,10 +242,9 @@ export function BelajarShell({
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header khusus ruang belajar (nyaman di 360px) */}
-      <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-border/80 bg-background/95 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
             <Button
               type="button"
               variant="outline"
@@ -202,13 +254,20 @@ export function BelajarShell({
               aria-expanded={sidebarOpen}
               aria-label={sidebarOpen ? "Tutup silabus" : "Buka silabus"}
             >
-              {sidebarOpen ? <X className="size-4" /> : <Menu className="size-4" />}
+              {sidebarOpen ? (
+                <X className="size-4" />
+              ) : (
+                <Menu className="size-4" />
+              )}
             </Button>
             <Link
-              href="/dasbor"
-              className="truncate text-sm font-semibold text-foreground hover:text-primary"
+              href={isEnrolled ? "/dasbor" : "/"}
+              className="flex items-center gap-2 truncate text-sm font-semibold text-foreground hover:text-primary"
             >
-              BelajarVibe
+              <span className="flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
+                <Code2 className="size-3.5" />
+              </span>
+              <span>BelajarVibe</span>
             </Link>
             <span className="hidden text-muted-foreground sm:inline">/</span>
             <span className="hidden truncate text-sm text-muted-foreground sm:inline">
@@ -228,25 +287,23 @@ export function BelajarShell({
         </div>
       </header>
 
-      {/* Drawer silabus mobile */}
       {sidebarOpen ? (
-        <div className="border-b border-border bg-card p-4 lg:hidden">
+        <div className="border-b border-border bg-muted/30 p-4 lg:hidden">
           {sidebarContent}
         </div>
       ) : null}
 
       <div className="mx-auto flex max-w-7xl flex-col lg:flex-row">
-        <aside className="hidden w-80 shrink-0 border-r border-border bg-muted/20 p-5 lg:block">
+        <aside className="hidden w-80 shrink-0 border-r border-border/80 bg-sidebar/60 p-5 lg:block">
           <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-1">
             {sidebarContent}
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1 px-4 py-8 sm:px-8 lg:px-12 lg:py-10">
+        <main className="min-w-0 flex-1 px-4 py-8 sm:px-8 lg:px-14 lg:py-10">
           {children}
         </main>
       </div>
     </div>
   );
 }
-

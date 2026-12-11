@@ -2,7 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { CheckCircle2, Lock, PlayCircle } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  Layers,
+  Lock,
+  PlayCircle,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -110,20 +119,28 @@ async function CourseDetailContent({
           role="alert"
           className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
         >
-          Koneksi Supabase belum dikonfigurasi. Lengkapi `.env.local` untuk
+          Koneksi Supabase belum dikonfigurasi. Lengkapi `.env` untuk
           mengaktifkan pendaftaran kursus.
         </div>
       ) : null}
 
-      <section className="grid gap-8 lg:grid-cols-[1fr_320px]">
+      <section className="grid gap-8 rounded-2xl border border-border bg-gradient-to-br from-primary/5 via-card to-card p-6 sm:p-8 lg:grid-cols-[1fr_320px]">
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Badge variant="secondary">{course.level}</Badge>
             {course.status === "draf" ? (
               <Badge variant="warning">Draf (Pratinjau Admin)</Badge>
             ) : null}
-            <span className="text-sm text-muted-foreground">
-              ±{course.estimasi_jam} jam · {course.modules.length} modul ·{" "}
+            <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+              <Clock className="size-4" />
+              ±{course.estimasi_jam} jam
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+              <Layers className="size-4" />
+              {course.modules.length} modul
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+              <BookOpen className="size-4" />
               {totalLessons} materi
             </span>
           </div>
@@ -136,7 +153,7 @@ async function CourseDetailContent({
           </p>
         </div>
 
-        <Card className="h-fit">
+        <Card className="h-fit border-primary/20 shadow-xs">
           <CardHeader>
             <CardTitle className="text-lg">
               {course.isEnrolled ? "Anda sudah terdaftar" : "Mulai belajar"}
@@ -154,10 +171,11 @@ async function CourseDetailContent({
                 className={buttonVariants({
                   variant: "default",
                   size: "lg",
-                  className: "w-full",
+                  className: "w-full justify-between",
                 })}
               >
-                Lanjutkan belajar
+                <span>Lanjutkan belajar</span>
+                <ArrowRight className="size-4" />
               </Link>
             ) : course.usingFallbackData ? (
               <Link
@@ -169,10 +187,11 @@ async function CourseDetailContent({
                 className={buttonVariants({
                   variant: "default",
                   size: "lg",
-                  className: "w-full",
+                  className: "w-full justify-between",
                 })}
               >
-                Buka materi pratinjau
+                <span>Buka materi pratinjau</span>
+                <ArrowRight className="size-4" />
               </Link>
             ) : (
               <form action={enrollCourseAction}>
@@ -183,8 +202,9 @@ async function CourseDetailContent({
                   name="firstLessonSlug"
                   value={course.firstLessonSlug ?? ""}
                 />
-                <Button type="submit" size="lg" className="w-full">
-                  Daftar kursus ini
+                <Button type="submit" size="lg" className="w-full justify-between">
+                  <span>Daftar kursus ini</span>
+                  <ArrowRight className="size-4" />
                 </Button>
               </form>
             )}
@@ -199,11 +219,11 @@ async function CourseDetailContent({
           </CardHeader>
           <CardContent>
             {learningOutcomes.length > 0 ? (
-              <ul className="space-y-2.5 text-sm text-foreground">
+              <ul className="space-y-3 text-sm text-foreground">
                 {learningOutcomes.map((item) => (
                   <li key={item} className="flex items-start gap-2.5">
                     <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" />
-                    <span>{item}</span>
+                    <span className="leading-relaxed">{item}</span>
                   </li>
                 ))}
               </ul>
@@ -228,12 +248,14 @@ async function CourseDetailContent({
       </section>
 
       <section className="space-y-4">
-        <div>
+        <div className="space-y-1">
           <h2 className="text-2xl font-semibold tracking-tight text-foreground">
             Silabus Kursus
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Materi bertanda Pratinjau dapat dibaca sebelum mendaftar.
+          <p className="text-sm text-muted-foreground">
+            Materi bertanda{" "}
+            <span className="font-medium text-foreground">Pratinjau</span> dapat
+            dibaca gratis sebelum mendaftar.
           </p>
         </div>
 
@@ -243,25 +265,35 @@ async function CourseDetailContent({
           </div>
         ) : (
           <div className="space-y-4">
-            {course.modules.map((mod) => (
-              <Card key={mod.id}>
-                <CardHeader className="pb-3">
+            {course.modules.map((mod, idx) => (
+              <Card key={mod.id} className="overflow-hidden">
+                <CardHeader className="border-b border-border/60 bg-muted/30 pb-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <CardTitle className="text-base">{mod.judul}</CardTitle>
-                    <span className="text-xs text-muted-foreground">
-                      {mod.lessons.length} materi
-                      {mod.quiz_id ? " · Kuis akhir modul" : ""}
-                    </span>
+                    <div className="flex items-center gap-3">
+                      <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 font-mono text-xs font-bold text-primary">
+                        {String(idx + 1).padStart(2, "0")}
+                      </span>
+                      <CardTitle className="text-base">{mod.judul}</CardTitle>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <span>{mod.lessons.length} materi</span>
+                      {mod.quiz_id ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 font-medium text-foreground">
+                          <ClipboardCheck className="size-3 text-primary" />
+                          Kuis
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
                 </CardHeader>
-                <CardContent>
-                  <ul className="divide-y divide-border">
+                <CardContent className="pt-2">
+                  <ul className="divide-y divide-border/70">
                     {mod.lessons.map((lesson) => {
                       const canOpen = course.isEnrolled || lesson.pratinjau;
                       return (
                         <li
                           key={lesson.id}
-                          className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
+                          className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"
                         >
                           <div className="flex items-center gap-2.5">
                             {canOpen ? (
@@ -272,12 +304,12 @@ async function CourseDetailContent({
                             {canOpen ? (
                               <Link
                                 href={`/belajar/${course.slug}/${lesson.slug}`}
-                                className="font-medium text-foreground hover:text-primary hover:underline"
+                                className="font-medium text-foreground transition-colors hover:text-primary hover:underline"
                               >
                                 {lesson.judul}
                               </Link>
                             ) : (
-                              <span className="text-foreground">
+                              <span className="text-foreground/85">
                                 {lesson.judul}
                               </span>
                             )}
@@ -317,8 +349,8 @@ export default function CourseDetailPage({
     <Suspense
       fallback={
         <div className="mx-auto max-w-5xl space-y-6 px-4 py-10 sm:px-6">
-          <div className="h-40 animate-pulse rounded-xl border border-border bg-card" />
-          <div className="h-64 animate-pulse rounded-xl border border-border bg-card" />
+          <div className="h-40 animate-pulse rounded-2xl border border-border bg-card" />
+          <div className="h-64 animate-pulse rounded-2xl border border-border bg-card" />
         </div>
       }
     >
@@ -326,4 +358,3 @@ export default function CourseDetailPage({
     </Suspense>
   );
 }
-

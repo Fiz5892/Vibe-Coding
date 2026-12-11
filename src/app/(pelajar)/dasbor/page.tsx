@@ -1,7 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Award, BookOpen, ExternalLink } from "lucide-react";
+import {
+  ArrowRight,
+  Award,
+  BookOpen,
+  CheckCircle2,
+  ExternalLink,
+  GraduationCap,
+} from "lucide-react";
 import { Navbar } from "@/components/navbar";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -19,6 +26,7 @@ import { getLearnerDashboardData } from "@/lib/layanan/dasbor";
 export const metadata: Metadata = {
   title: "Dasbor Pelajar",
   description: "Pantau progres belajar kursus dan sertifikat Anda.",
+  robots: { index: false, follow: false },
 };
 
 async function DasborContent({
@@ -32,6 +40,11 @@ async function DasborContent({
     session.userId
   );
 
+  const totalCompletedLessons = enrolledCourses.reduce(
+    (sum, c) => sum + c.completedLessons,
+    0
+  );
+
   return (
     <div className="mx-auto max-w-5xl space-y-10 px-4 py-10 sm:px-6">
       {params.error === "akses_ditolak" ? (
@@ -43,23 +56,61 @@ async function DasborContent({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">
-            Halo, {session.profile.nama}
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Lanjutkan materi yang sedang Anda pelajari atau lihat sertifikat
-            yang sudah terbit.
-          </p>
+      <section className="rounded-2xl border border-border bg-gradient-to-br from-primary/6 via-card to-card p-6 sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              Halo, {session.profile.nama}
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Terus lanjutkan sedikit demi sedikit setiap hari—konsistensi lebih
+              penting daripada terburu-buru.
+            </p>
+          </div>
+          <Link
+            href="/kursus"
+            className={buttonVariants({ variant: "outline" })}
+          >
+            Jelajahi katalog
+          </Link>
         </div>
-        <Link
-          href="/kursus"
-          className={buttonVariants({ variant: "outline" })}
-        >
-          Jelajahi katalog
-        </Link>
-      </div>
+
+        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+          <div className="flex items-center gap-3 rounded-xl border border-border/80 bg-background/80 p-3.5">
+            <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <GraduationCap className="size-4" />
+            </span>
+            <div>
+              <p className="text-xs text-muted-foreground">Kursus Diikuti</p>
+              <p className="text-lg font-bold text-foreground">
+                {enrolledCourses.length}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 rounded-xl border border-border/80 bg-background/80 p-3.5">
+            <span className="flex size-9 items-center justify-center rounded-lg bg-success/12 text-success">
+              <CheckCircle2 className="size-4" />
+            </span>
+            <div>
+              <p className="text-xs text-muted-foreground">Materi Selesai</p>
+              <p className="text-lg font-bold text-foreground">
+                {totalCompletedLessons}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 rounded-xl border border-border/80 bg-background/80 p-3.5">
+            <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <Award className="size-4" />
+            </span>
+            <div>
+              <p className="text-xs text-muted-foreground">Sertifikat</p>
+              <p className="text-lg font-bold text-foreground">
+                {certificates.length}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <section className="space-y-4">
         <div className="flex items-center gap-2">
@@ -69,23 +120,27 @@ async function DasborContent({
 
         {enrolledCourses.length === 0 ? (
           <Card>
-            <CardContent className="space-y-4 py-10 text-center">
-              <p className="text-base font-medium text-foreground">
+            <CardContent className="space-y-4 py-12 text-center">
+              <p className="text-base font-semibold text-foreground">
                 Anda belum mendaftar di kursus mana pun
               </p>
-              <p className="text-sm text-muted-foreground">
+              <p className="mx-auto max-w-md text-sm text-muted-foreground">
                 Mulai dari kursus Dasar Vibe Coding untuk memahami fondasi
-                software bersama AI.
+                software bersama AI secara terstruktur.
               </p>
-              <Link href="/kursus" className={buttonVariants()}>
-                Lihat katalog kursus
+              <Link href="/kursus" className={buttonVariants({ size: "lg" })}>
+                <span>Lihat katalog kursus</span>
+                <ArrowRight className="size-4" />
               </Link>
             </CardContent>
           </Card>
         ) : (
           <div className="grid gap-6 sm:grid-cols-2">
             {enrolledCourses.map((course) => (
-              <Card key={course.courseId} className="justify-between">
+              <Card
+                key={course.courseId}
+                className="justify-between transition-all hover:border-primary/40 hover:shadow-sm"
+              >
                 <CardHeader>
                   <div className="flex items-center justify-between gap-2">
                     <Badge variant="secondary">{course.level}</Badge>
@@ -105,7 +160,7 @@ async function DasborContent({
                       className={
                         course.progressPercent === 100
                           ? "text-success"
-                          : "text-foreground"
+                          : "text-primary"
                       }
                     >
                       {course.progressPercent}%
@@ -120,7 +175,7 @@ async function DasborContent({
                     className="h-2.5 w-full overflow-hidden rounded-full bg-muted"
                   >
                     <div
-                      className={`h-full transition-all ${
+                      className={`h-full transition-all duration-300 ${
                         course.progressPercent === 100
                           ? "bg-success"
                           : "bg-primary"
@@ -132,11 +187,16 @@ async function DasborContent({
                 <CardFooter className="flex flex-wrap gap-2">
                   <Link
                     href={course.resumeHref}
-                    className={buttonVariants({ className: "flex-1" })}
+                    className={buttonVariants({
+                      className: "flex-1 justify-between",
+                    })}
                   >
-                    {course.progressPercent === 100
-                      ? "Tinjau materi"
-                      : "Lanjutkan"}
+                    <span>
+                      {course.progressPercent === 100
+                        ? "Tinjau materi"
+                        : "Lanjutkan belajar"}
+                    </span>
+                    <ArrowRight className="size-4" />
                   </Link>
                   <Link
                     href={`/proyek/${course.slug}`}
@@ -160,7 +220,7 @@ async function DasborContent({
         </div>
 
         {certificates.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+          <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
             Sertifikat akan terbit otomatis setelah proyek akhir Anda diterima
             oleh mentor/admin.
           </div>
@@ -190,7 +250,7 @@ async function DasborContent({
                     href={`/sertifikat/${cert.kode}`}
                     className={buttonVariants({
                       variant: "outline",
-                      className: "w-full",
+                      className: "w-full justify-between",
                     })}
                   >
                     <span>Lihat halaman verifikasi</span>
@@ -218,10 +278,10 @@ export default function DasborPage({
         <Suspense
           fallback={
             <div className="mx-auto max-w-5xl space-y-6 px-4 py-10">
-              <div className="h-16 w-1/2 animate-pulse rounded-xl bg-muted" />
+              <div className="h-28 animate-pulse rounded-2xl bg-muted" />
               <div className="grid gap-6 sm:grid-cols-2">
-                <div className="h-52 animate-pulse rounded-xl bg-muted" />
-                <div className="h-52 animate-pulse rounded-xl bg-muted" />
+                <div className="h-52 animate-pulse rounded-2xl bg-muted" />
+                <div className="h-52 animate-pulse rounded-2xl bg-muted" />
               </div>
             </div>
           }
@@ -232,4 +292,3 @@ export default function DasborPage({
     </div>
   );
 }
-
