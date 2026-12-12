@@ -1,17 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowRight, BookOpen, Clock, Search } from "lucide-react";
+import { ArrowRight, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { listPublishedCourses } from "@/lib/layanan/kursus";
 
@@ -40,7 +32,7 @@ async function KatalogContent({
       {usingFallbackData ? (
         <div
           role="note"
-          className="rounded-xl border border-border bg-muted/50 px-4 py-3 text-sm text-muted-foreground"
+          className="rounded-lg border border-border bg-muted/50 px-4 py-3 text-sm text-muted-foreground"
         >
           Menampilkan data contoh sementara karena koneksi Supabase belum
           dikonfigurasi di `.env`.
@@ -50,7 +42,7 @@ async function KatalogContent({
       <form
         method="GET"
         action="/kursus"
-        className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-2xs sm:flex-row sm:items-center"
+        className="flex flex-col gap-3 sm:flex-row sm:items-center"
       >
         <div className="relative flex-1">
           <label htmlFor="q" className="sr-only">
@@ -73,7 +65,7 @@ async function KatalogContent({
             id="level"
             name="level"
             defaultValue={level}
-            className="h-9 rounded-lg border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <option value="">Semua level</option>
             <option value="Pemula">Pemula</option>
@@ -92,9 +84,8 @@ async function KatalogContent({
       </form>
 
       {courses.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border bg-card p-12 text-center">
-          <BookOpen className="mx-auto mb-3 size-8 text-muted-foreground" />
-          <p className="text-base font-semibold text-foreground">
+        <div className="rounded-lg border border-dashed border-border p-12 text-center">
+          <p className="text-base font-medium text-foreground">
             Tidak ada kursus yang cocok
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -105,37 +96,30 @@ async function KatalogContent({
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {courses.map((course) => (
-            <Card
+            <Link
               key={course.id}
-              className="justify-between transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
+              href={`/kursus/${course.slug}`}
+              className="group flex flex-col justify-between rounded-lg border border-border bg-card p-6 transition-colors hover:border-foreground/30"
             >
-              <CardHeader className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                   <Badge variant="secondary">{course.level}</Badge>
-                  <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Clock className="size-3.5" />
+                  <span>
                     ±{course.estimasi_jam} jam · {course.module_count} modul
                   </span>
                 </div>
-                <CardTitle className="text-lg">{course.judul}</CardTitle>
-                <CardDescription className="leading-relaxed">
+                <h2 className="text-lg font-semibold tracking-tight text-card-foreground group-hover:text-primary">
+                  {course.judul}
+                </h2>
+                <p className="text-sm leading-relaxed text-muted-foreground">
                   {course.deskripsi}
-                </CardDescription>
-              </CardHeader>
-              <CardContent />
-              <CardFooter>
-                <Link
-                  href={`/kursus/${course.slug}`}
-                  className={buttonVariants({
-                    variant: "default",
-                    className: "w-full justify-between",
-                  })}
-                >
-                  <span>Lihat detail &amp; silabus</span>
-                  <ArrowRight className="size-4" />
-                </Link>
-              </CardFooter>
-            </Card>
+                </p>
+              </div>
+              <div className="mt-6 flex items-center gap-1.5 text-sm font-medium text-primary">
+                <span>Lihat detail &amp; silabus</span>
+                <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+              </div>
+            </Link>
           ))}
         </div>
       )}
@@ -149,30 +133,26 @@ export default function KatalogPage({
   searchParams: Promise<{ q?: string; level?: string }>;
 }) {
   return (
-    <div>
-      <section className="border-b border-border/70 bg-gradient-to-b from-primary/5 to-background">
-        <div className="mx-auto max-w-6xl space-y-2 px-4 py-10 sm:px-6">
-          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            Katalog Kursus
-          </h1>
-          <p className="max-w-2xl text-base text-muted-foreground">
-            Pilih kursus terstruktur untuk memahami konsep software bersama AI,
-            lengkap dengan kuis dan proyek akhir.
-          </p>
-        </div>
-      </section>
-
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        <Suspense
-          fallback={
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              <div className="h-56 animate-pulse rounded-2xl border border-border bg-card" />
-            </div>
-          }
-        >
-          <KatalogContent searchParams={searchParams} />
-        </Suspense>
+    <div className="mx-auto max-w-6xl space-y-8 px-4 py-12 sm:px-6">
+      <div className="space-y-2 border-b border-border pb-6">
+        <h1 className="text-3xl font-bold tracking-tight text-foreground">
+          Katalog Kursus
+        </h1>
+        <p className="max-w-2xl text-base text-muted-foreground">
+          Pilih kursus terstruktur untuk memahami konsep software bersama AI,
+          lengkap dengan kuis dan proyek akhir.
+        </p>
       </div>
+
+      <Suspense
+        fallback={
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="h-52 animate-pulse rounded-lg border border-border bg-muted/40" />
+          </div>
+        }
+      >
+        <KatalogContent searchParams={searchParams} />
+      </Suspense>
     </div>
   );
 }

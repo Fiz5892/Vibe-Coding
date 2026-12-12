@@ -2,13 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import {
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Sparkles,
-} from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight } from "lucide-react";
 import { BelajarShell } from "@/components/belajar/belajar-shell";
 import { MarkdownRenderer } from "@/components/markdown/markdown-renderer";
 import { Badge } from "@/components/ui/badge";
@@ -83,13 +77,10 @@ async function BelajarContent({
     >
       <article className="mx-auto max-w-[72ch] space-y-6">
         {!isEnrolled && lesson.pratinjau ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-primary/8 px-4 py-3.5 text-sm">
-            <span className="flex items-center gap-2">
-              <Sparkles className="size-4 shrink-0 text-primary" />
-              <span>
-                Anda sedang membaca materi <strong>Pratinjau</strong>. Daftar
-                gratis untuk membuka semua modul dan kuis.
-              </span>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm">
+            <span>
+              Materi <strong>Pratinjau</strong>. Daftar gratis untuk membuka
+              seluruh modul dan kuis.
             </span>
             <Link
               href={`/kursus/${course.slug}`}
@@ -100,13 +91,14 @@ async function BelajarContent({
           </div>
         ) : null}
 
-        <header className="space-y-3 rounded-2xl border border-border/80 bg-card p-6 shadow-2xs">
+        {/* Judul materi bernapas langsung di kanvas baca tanpa kotak berlebihan */}
+        <header className="space-y-3 border-b border-border pb-6">
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <Badge variant="secondary">{currentModule.judul}</Badge>
-            <span className="inline-flex items-center gap-1">
-              <Clock className="size-3.5" />
-              ±{lesson.estimasi_menit} menit baca
+            <span className="font-medium text-foreground">
+              {currentModule.judul}
             </span>
+            <span>·</span>
+            <span>±{lesson.estimasi_menit} menit baca</span>
             {lesson.pratinjau ? <Badge variant="outline">Pratinjau</Badge> : null}
             {isCurrentLessonCompleted ? (
               <Badge variant="success">Selesai</Badge>
@@ -117,13 +109,11 @@ async function BelajarContent({
           </h1>
         </header>
 
-        <div className="pt-2">
-          <MarkdownRenderer content={lesson.konten_md} />
-        </div>
+        <MarkdownRenderer content={lesson.konten_md} />
 
-        <footer className="mt-12 space-y-4 border-t border-border pt-6">
+        <footer className="mt-12 space-y-5 border-t border-border pt-6">
           {isEnrolled ? (
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-primary/20 bg-primary/5 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-muted/35 p-4">
               <div className="text-sm">
                 {isCurrentLessonCompleted ? (
                   <span className="inline-flex items-center gap-2 font-medium text-success">
@@ -131,14 +121,10 @@ async function BelajarContent({
                     Materi ini sudah ditandai selesai.
                   </span>
                 ) : (
-                  <div className="space-y-0.5">
-                    <p className="font-medium text-foreground">
-                      Selesai membaca materi ini?
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Tandai selesai untuk menyimpan progres dan lanjut otomatis.
-                    </p>
-                  </div>
+                  <span className="text-muted-foreground">
+                    Tandai selesai untuk menyimpan progres dan lanjut ke materi
+                    berikutnya.
+                  </span>
                 )}
               </div>
               <form action={markLessonCompleteAction}>
@@ -151,7 +137,6 @@ async function BelajarContent({
                 />
                 <Button
                   type="submit"
-                  size="lg"
                   variant={isCurrentLessonCompleted ? "outline" : "default"}
                 >
                   <CheckCircle2 className="size-4" />
@@ -180,7 +165,7 @@ async function BelajarContent({
                 </Link>
               ) : (
                 <span className="text-xs text-muted-foreground">
-                  Ini adalah materi pertama.
+                  Materi pertama
                 </span>
               )}
             </div>
@@ -225,8 +210,8 @@ export default function BelajarPage({
     <Suspense
       fallback={
         <div className="mx-auto max-w-4xl space-y-6 px-4 py-12">
-          <div className="h-10 w-2/3 animate-pulse rounded-lg bg-muted" />
-          <div className="h-64 animate-pulse rounded-xl bg-muted" />
+          <div className="h-10 w-2/3 animate-pulse rounded-md bg-muted" />
+          <div className="h-64 animate-pulse rounded-lg bg-muted" />
         </div>
       }
     >

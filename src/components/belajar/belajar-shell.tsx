@@ -8,7 +8,6 @@ import {
   ChevronRight,
   Circle,
   ClipboardCheck,
-  Code2,
   Lock,
   Menu,
   X,
@@ -67,32 +66,32 @@ export function BelajarShell({
   );
 
   const sidebarContent = (
-    <nav aria-label="Silabus kursus" className="space-y-5">
-      <div className="space-y-3 rounded-xl border border-border bg-card p-3.5 shadow-2xs">
+    <nav aria-label="Silabus kursus" className="space-y-6">
+      <div className="space-y-3 border-b border-border pb-4">
         <Link
           href={`/kursus/${courseSlug}`}
-          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-primary"
+          className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground"
         >
           <ChevronLeft className="size-3.5" />
-          Detail kursus
+          Silabus kursus
         </Link>
         <h2 className="text-sm font-semibold text-foreground">{courseTitle}</h2>
 
         {isEnrolled ? (
-          <div className="space-y-1.5 pt-1">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-muted-foreground">
-                {completedLessonIds.length} / {totalLessons} materi
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>
+                {completedLessonIds.length} dari {totalLessons} selesai
               </span>
               <span
-                className={`font-semibold ${
-                  progressPercent === 100 ? "text-success" : "text-primary"
+                className={`font-mono font-semibold ${
+                  progressPercent === 100 ? "text-success" : "text-foreground"
                 }`}
               >
                 {progressPercent}%
               </span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
               <div
                 className={`h-full transition-all duration-300 ${
                   progressPercent === 100 ? "bg-success" : "bg-primary"
@@ -105,7 +104,7 @@ export function BelajarShell({
       </div>
 
       <div className="space-y-5">
-        {modules.map((mod, modIdx) => {
+        {modules.map((mod) => {
           const isModuleLocked = lockedModuleSet.has(mod.id);
           const doneInModule = mod.lessons.filter((l) =>
             completedSet.has(l.id)
@@ -113,19 +112,14 @@ export function BelajarShell({
 
           return (
             <div key={mod.id} className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2 px-1">
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className="flex size-5 shrink-0 items-center justify-center rounded bg-muted font-mono text-[11px] font-semibold text-muted-foreground">
-                    {String(modIdx + 1).padStart(2, "0")}
-                  </span>
-                  <p className="truncate text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                    {mod.judul}
-                  </p>
-                </div>
+              <div className="flex items-center justify-between gap-2 px-2">
+                <p className="truncate text-xs font-semibold text-muted-foreground">
+                  {mod.judul}
+                </p>
                 {isModuleLocked ? (
                   <Lock
                     aria-label="Modul terkunci"
-                    className="size-3.5 shrink-0 text-muted-foreground"
+                    className="size-3 shrink-0 text-muted-foreground"
                   />
                 ) : isEnrolled && mod.lessons.length > 0 ? (
                   <span className="shrink-0 font-mono text-[11px] text-muted-foreground">
@@ -134,7 +128,7 @@ export function BelajarShell({
                 ) : null}
               </div>
 
-              <ul className="space-y-1">
+              <ul className="space-y-0.5">
                 {mod.lessons.map((lesson) => {
                   const isActive = lesson.id === currentLessonId;
                   const isDone = completedSet.has(lesson.id);
@@ -145,9 +139,9 @@ export function BelajarShell({
                     return (
                       <li
                         key={lesson.id}
-                        className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm text-muted-foreground/65"
+                        className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-muted-foreground/60"
                       >
-                        <Lock className="size-3.5 shrink-0" />
+                        <Lock className="size-3 shrink-0" />
                         <span className="truncate">{lesson.judul}</span>
                       </li>
                     );
@@ -159,21 +153,21 @@ export function BelajarShell({
                         href={`/belajar/${courseSlug}/${lesson.slug}`}
                         onClick={() => setSidebarOpen(false)}
                         aria-current={isActive ? "page" : undefined}
-                        className={`flex items-center justify-between gap-2 rounded-lg border-l-2 px-2.5 py-2 text-sm transition-colors ${
+                        className={`flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm transition-colors ${
                           isActive
-                            ? "border-primary bg-primary/10 font-medium text-primary"
-                            : "border-transparent text-foreground/90 hover:bg-muted"
+                            ? "bg-accent font-medium text-primary"
+                            : "text-foreground/85 hover:bg-muted/70 hover:text-foreground"
                         }`}
                       >
                         <span className="flex min-w-0 items-center gap-2">
                           {isDone ? (
-                            <CheckCircle2 className="size-4 shrink-0 text-success" />
+                            <CheckCircle2 className="size-3.5 shrink-0 text-success" />
                           ) : (
                             <Circle
-                              className={`size-3.5 shrink-0 ${
+                              className={`size-3 shrink-0 ${
                                 isActive
-                                  ? "text-primary"
-                                  : "text-muted-foreground"
+                                  ? "fill-primary text-primary"
+                                  : "text-muted-foreground/60"
                               }`}
                             />
                           )}
@@ -194,11 +188,11 @@ export function BelajarShell({
                     <Link
                       href={`/kuis/${mod.quiz_id}`}
                       onClick={() => setSidebarOpen(false)}
-                      className="flex items-center justify-between gap-2 rounded-lg border-l-2 border-transparent px-2.5 py-2 text-sm text-foreground transition-colors hover:bg-muted"
+                      className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground"
                     >
                       <span className="flex min-w-0 items-center gap-2">
                         <ClipboardCheck
-                          className={`size-4 shrink-0 ${
+                          className={`size-3.5 shrink-0 ${
                             passedQuizSet.has(mod.quiz_id)
                               ? "text-success"
                               : "text-primary"
@@ -226,14 +220,10 @@ export function BelajarShell({
         <div className="border-t border-border pt-4">
           <Link
             href={`/proyek/${courseSlug}`}
-            className={buttonVariants({
-              variant: "outline",
-              size: "sm",
-              className: "w-full justify-between",
-            })}
+            className="flex items-center justify-between rounded-md px-2 py-1.5 text-sm font-medium text-foreground hover:bg-muted"
           >
             <span>Proyek Akhir</span>
-            <ChevronRight className="size-4" />
+            <ChevronRight className="size-4 text-muted-foreground" />
           </Link>
         </div>
       ) : null}
@@ -242,7 +232,7 @@ export function BelajarShell({
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-30 border-b border-border/80 bg-background/95 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <Button
@@ -262,11 +252,9 @@ export function BelajarShell({
             </Button>
             <Link
               href={isEnrolled ? "/dasbor" : "/"}
-              className="flex items-center gap-2 truncate text-sm font-semibold text-foreground hover:text-primary"
+              className="flex items-center gap-2 truncate text-sm font-bold text-foreground hover:text-primary"
             >
-              <span className="flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                <Code2 className="size-3.5" />
-              </span>
+              <span className="font-mono text-xs text-primary">&lt;/&gt;</span>
               <span>BelajarVibe</span>
             </Link>
             <span className="hidden text-muted-foreground sm:inline">/</span>
@@ -288,19 +276,19 @@ export function BelajarShell({
       </header>
 
       {sidebarOpen ? (
-        <div className="border-b border-border bg-muted/30 p-4 lg:hidden">
+        <div className="border-b border-border bg-sidebar p-4 lg:hidden">
           {sidebarContent}
         </div>
       ) : null}
 
       <div className="mx-auto flex max-w-7xl flex-col lg:flex-row">
-        <aside className="hidden w-80 shrink-0 border-r border-border/80 bg-sidebar/60 p-5 lg:block">
+        <aside className="hidden w-76 shrink-0 border-r border-border bg-sidebar p-5 lg:block">
           <div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pr-1">
             {sidebarContent}
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1 px-4 py-8 sm:px-8 lg:px-14 lg:py-10">
+        <main className="min-w-0 flex-1 px-4 py-8 sm:px-10 lg:px-14 lg:py-12">
           {children}
         </main>
       </div>
