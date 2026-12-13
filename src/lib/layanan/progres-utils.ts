@@ -13,6 +13,31 @@ export function calculateProgressPercentage(
 }
 
 /**
+ * Menghitung progres penyelesaian untuk satu modul/bab tertentu.
+ */
+export function calculateModuleProgress(
+  lessons: ReadonlyArray<{ id: string }>,
+  completedLessonIds: Iterable<string>
+): { completed: number; total: number; percentage: number } {
+  const total = lessons.length;
+  if (total === 0) {
+    return { completed: 0, total: 0, percentage: 0 };
+  }
+  const completedSet =
+    completedLessonIds instanceof Set
+      ? completedLessonIds
+      : new Set(completedLessonIds);
+  const completed = lessons.filter((lesson) =>
+    completedSet.has(lesson.id)
+  ).length;
+  return {
+    completed,
+    total,
+    percentage: calculateProgressPercentage(completed, total),
+  };
+}
+
+/**
  * Menentukan slug materi lanjutan (materi pertama yang belum selesai, atau materi terakhir jika semua selesai).
  */
 export function findResumeLessonSlug(

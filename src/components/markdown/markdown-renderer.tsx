@@ -48,7 +48,7 @@ export function MarkdownRenderer({ content }: { content: string }) {
             <p className="my-3.5 text-foreground/90">{children}</p>
           ),
           ul: ({ children }) => (
-            <ul className="my-4 list-disc space-y-2 pl-6 marker:text-muted-foreground">
+            <ul className="my-4 list-disc space-y-2.5 pl-6 marker:text-primary/75">
               {children}
             </ul>
           ),
@@ -61,7 +61,7 @@ export function MarkdownRenderer({ content }: { content: string }) {
             <li className="pl-1 text-foreground/90">{children}</li>
           ),
           blockquote: ({ children }) => (
-            <blockquote className="my-6 rounded-r-lg border-l-3 border-primary bg-muted/60 px-4 py-3 text-[15px] leading-relaxed text-foreground [&>p]:my-1">
+            <blockquote className="my-6 rounded-xl border border-primary/20 border-l-4 border-l-primary bg-accent/45 px-5 py-4 text-[15px] leading-relaxed text-foreground [&>p]:my-1">
               {children}
             </blockquote>
           ),

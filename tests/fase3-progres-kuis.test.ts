@@ -6,6 +6,7 @@ import {
 } from "@/lib/layanan/kuis-utils";
 import type { ModuleWithLessons } from "@/lib/layanan/kursus-utils";
 import {
+  calculateModuleProgress,
   calculateProgressPercentage,
   findResumeLessonSlug,
   getLockedModuleIds,
@@ -117,6 +118,31 @@ describe("Fase 3: Perhitungan Progres & Pembukaan Modul (F-04 & F-05)", () => {
     expect(getLockedModuleIds(sampleModules, ["q1"], true)).toEqual(["m3"]);
     expect(getLockedModuleIds(sampleModules, ["q1", "q2"], true)).toEqual([]);
     expect(getLockedModuleIds(sampleModules, [], false)).toEqual([]);
+  });
+
+  it("menghitung progres per bab/modul secara akurat", () => {
+    expect(calculateModuleProgress([], ["l1"])).toEqual({
+      completed: 0,
+      total: 0,
+      percentage: 0,
+    });
+    expect(calculateModuleProgress(sampleModules[0].lessons, [])).toEqual({
+      completed: 0,
+      total: 2,
+      percentage: 0,
+    });
+    expect(calculateModuleProgress(sampleModules[0].lessons, ["l1"])).toEqual({
+      completed: 1,
+      total: 2,
+      percentage: 50,
+    });
+    expect(
+      calculateModuleProgress(sampleModules[0].lessons, ["l1", "l2", "l3"])
+    ).toEqual({
+      completed: 2,
+      total: 2,
+      percentage: 100,
+    });
   });
 });
 
