@@ -21,7 +21,7 @@ export const markdownSanitizeSchema = {
 
 export function MarkdownRenderer({ content }: { content: string }) {
   return (
-    <div className="max-w-[72ch] space-y-4 text-base leading-[1.7] text-foreground">
+    <div className="w-full max-w-4xl space-y-5 text-[17px] leading-[1.75] text-foreground sm:text-lg">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[
@@ -30,17 +30,17 @@ export function MarkdownRenderer({ content }: { content: string }) {
         ]}
         components={{
           h1: ({ children }) => (
-            <h1 className="mt-8 mb-3 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            <h1 className="mt-9 mb-3.5 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
               {children}
             </h1>
           ),
           h2: ({ children }) => (
-            <h2 className="mt-10 mb-3 text-xl font-bold tracking-tight text-foreground">
+            <h2 className="mt-10 mb-3.5 text-2xl font-bold tracking-tight text-foreground">
               {children}
             </h2>
           ),
           h3: ({ children }) => (
-            <h3 className="mt-7 mb-2 text-lg font-semibold text-foreground">
+            <h3 className="mt-8 mb-2.5 text-xl font-semibold text-foreground">
               {children}
             </h3>
           ),
@@ -61,7 +61,7 @@ export function MarkdownRenderer({ content }: { content: string }) {
             <li className="pl-1 text-foreground/90">{children}</li>
           ),
           blockquote: ({ children }) => (
-            <blockquote className="my-6 rounded-xl border border-primary/20 border-l-4 border-l-primary bg-accent/45 px-5 py-4 text-[15px] leading-relaxed text-foreground [&>p]:my-1">
+            <blockquote className="my-6 rounded-xl border border-primary/20 border-l-4 border-l-primary bg-accent/45 px-5 py-4 text-base leading-relaxed text-foreground [&>p]:my-1">
               {children}
             </blockquote>
           ),

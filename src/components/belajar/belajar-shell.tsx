@@ -255,7 +255,7 @@ export function BelajarShell({
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="flex h-14 w-full items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-2.5">
             <Link
               href={isEnrolled ? "/dasbor" : `/kursus/${courseSlug}`}
@@ -324,12 +324,12 @@ export function BelajarShell({
         </div>
       ) : null}
 
-      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col lg:flex-row">
-        <main className="min-w-0 flex-1 px-4 py-8 sm:px-10 lg:px-14 lg:py-10">
+      <div className="flex w-full flex-1 flex-col lg:flex-row">
+        <main className="min-w-0 flex-1 px-4 py-8 sm:px-10 lg:px-14 xl:px-20 lg:py-10">
           {children}
         </main>
 
-        <aside className="hidden w-80 shrink-0 border-l border-border bg-sidebar p-5 lg:block">
+        <aside className="hidden w-84 shrink-0 border-l border-border bg-sidebar p-5 lg:block xl:w-96">
           <div className="sticky top-20 max-h-[calc(100vh-10rem)] overflow-y-auto pr-1">
             {sidebarContent}
           </div>
@@ -338,7 +338,7 @@ export function BelajarShell({
 
       {bottomBar ? (
         <div className="sticky bottom-0 z-20 border-t border-border bg-background/95 backdrop-blur-sm">
-          <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6">{bottomBar}</div>
+          <div className="w-full px-4 py-3 sm:px-6 lg:px-8">{bottomBar}</div>
         </div>
       ) : null}
     </div>

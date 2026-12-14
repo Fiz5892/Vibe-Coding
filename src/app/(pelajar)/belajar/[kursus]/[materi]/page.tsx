@@ -167,7 +167,7 @@ async function BelajarContent({
       isEnrolled={isEnrolled}
       bottomBar={bottomBar}
     >
-      <article className="mx-auto max-w-[72ch] space-y-6">
+      <article className="mx-auto w-full max-w-4xl space-y-6">
         {!isEnrolled && lesson.pratinjau ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm">
             <span>
@@ -199,7 +199,7 @@ async function BelajarContent({
                 <Badge variant="success">Selesai</Badge>
               ) : null}
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               <span className="font-semibold text-foreground/90">
                 {currentModule.judul}
               </span>
@@ -208,7 +208,7 @@ async function BelajarContent({
             </div>
           </div>
 
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
             {lesson.judul}
           </h1>
         </header>
