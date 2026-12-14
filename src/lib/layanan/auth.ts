@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { cache } from "react";
 import { createOptionalClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
 
@@ -14,45 +15,47 @@ export interface AuthenticatedSession {
 /**
  * Mengambil pengguna yang sedang login beserta profilnya (atau null jika belum login / env belum siap).
  */
-export async function getCurrentUser(): Promise<AuthenticatedSession | null> {
-  await connection();
-  const supabase = await createOptionalClient();
-  if (!supabase) return null;
+export const getCurrentUser = cache(
+  async (): Promise<AuthenticatedSession | null> => {
+    await connection();
+    const supabase = await createOptionalClient();
+    if (!supabase) return null;
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
 
-  if (!user) return null;
+    if (!user) return null;
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .single();
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", user.id)
+      .single();
 
-  if (!profile) {
+    if (!profile) {
+      return {
+        userId: user.id,
+        email: user.email ?? "",
+        profile: {
+          id: user.id,
+          nama:
+            (user.user_metadata?.nama as string | undefined) ??
+            user.email?.split("@")[0] ??
+            "Pelajar",
+          role: "pelajar",
+          created_at: new Date().toISOString(),
+        },
+      };
+    }
+
     return {
       userId: user.id,
       email: user.email ?? "",
-      profile: {
-        id: user.id,
-        nama:
-          (user.user_metadata?.nama as string | undefined) ??
-          user.email?.split("@")[0] ??
-          "Pelajar",
-        role: "pelajar",
-        created_at: new Date().toISOString(),
-      },
+      profile,
     };
   }
-
-  return {
-    userId: user.id,
-    email: user.email ?? "",
-    profile,
-  };
-}
+);
 
 /**
  * Memastikan permintaan berasal dari pengguna yang sudah login.

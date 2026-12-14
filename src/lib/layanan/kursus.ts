@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { cache } from "react";
 import { createOptionalClient } from "@/lib/supabase/server";
 import type { CourseLevel, CourseStatus, Database } from "@/types/database";
 import { getCurrentUser } from "./auth";
@@ -183,18 +184,63 @@ export async function listPublishedCourses(params?: {
   };
 }
 
-export async function getPublishedCourseDetail(
-  slug: string
-): Promise<PublishedCourseDetail | null> {
-  const supabase = await createOptionalClient();
-  const session = await getCurrentUser();
+export const getPublishedCourseDetail = cache(
+  async (slug: string): Promise<PublishedCourseDetail | null> => {
+    const [supabase, session] = await Promise.all([
+      createOptionalClient(),
+      getCurrentUser(),
+    ]);
 
-  if (!supabase) {
-    const course = FALLBACK_COURSES.find(
-      (c) => c.slug === slug && c.status === "terbit"
-    );
-    if (!course) return null;
-    const flat = flattenCourseLessons(course.modules);
+    if (!supabase) {
+      const course = FALLBACK_COURSES.find(
+        (c) => c.slug === slug && c.status === "terbit"
+      );
+      if (!course) return null;
+      const flat = flattenCourseLessons(course.modules);
+      return {
+        id: course.id,
+        slug: course.slug,
+        judul: course.judul,
+        deskripsi: course.deskripsi,
+        level: course.level,
+        estimasi_jam: course.estimasi_jam,
+        apa_dipelajari: course.apa_dipelajari,
+        prasyarat: course.prasyarat,
+        status: course.status,
+        modul_berurutan: course.modul_berurutan,
+        modules: course.modules,
+        isEnrolled: false,
+        firstLessonSlug: flat[0]?.slug ?? null,
+        usingFallbackData: true,
+      };
+    }
+
+    const { data: course } = await supabase
+      .from("courses")
+      .select("*")
+      .eq("slug", slug)
+      .single();
+
+    const isAdmin = session?.profile.role === "admin";
+    if (!course || (course.status !== "terbit" && !isAdmin)) {
+      return null;
+    }
+
+    const [modules, enrollmentRes] = await Promise.all([
+      loadModulesWithSyllabus(supabase, course.id),
+      session
+        ? supabase
+            .from("enrollments")
+            .select("id")
+            .eq("user_id", session.userId)
+            .eq("course_id", course.id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]);
+
+    const isEnrolled = Boolean(enrollmentRes.data);
+    const flat = flattenCourseLessons(modules);
+
     return {
       id: course.id,
       slug: course.slug,
@@ -206,69 +252,29 @@ export async function getPublishedCourseDetail(
       prasyarat: course.prasyarat,
       status: course.status,
       modul_berurutan: course.modul_berurutan,
-      modules: course.modules,
-      isEnrolled: false,
+      modules,
+      isEnrolled,
       firstLessonSlug: flat[0]?.slug ?? null,
-      usingFallbackData: true,
+      usingFallbackData: false,
     };
   }
+);
 
-  const { data: course } = await supabase
-    .from("courses")
-    .select("*")
-    .eq("slug", slug)
-    .single();
-
-  const isAdmin = session?.profile.role === "admin";
-  if (!course || (course.status !== "terbit" && !isAdmin)) {
-    return null;
-  }
-
-  const modules = await loadModulesWithSyllabus(supabase, course.id);
-
-  let isEnrolled = false;
-  if (session) {
-    const { data: enrollment } = await supabase
-      .from("enrollments")
-      .select("id")
-      .eq("user_id", session.userId)
-      .eq("course_id", course.id)
-      .maybeSingle();
-    isEnrolled = Boolean(enrollment);
-  }
-
-  const flat = flattenCourseLessons(modules);
-
-  return {
-    id: course.id,
-    slug: course.slug,
-    judul: course.judul,
-    deskripsi: course.deskripsi,
-    level: course.level,
-    estimasi_jam: course.estimasi_jam,
-    apa_dipelajari: course.apa_dipelajari,
-    prasyarat: course.prasyarat,
-    status: course.status,
-    modul_berurutan: course.modul_berurutan,
-    modules,
-    isEnrolled,
-    firstLessonSlug: flat[0]?.slug ?? null,
-    usingFallbackData: false,
-  };
-}
-
-export async function getLessonPageData(
-  courseSlug: string,
-  lessonSlug: string
-): Promise<
-  | { status: "not_found" }
-  | { status: "unauthenticated" }
-  | { status: "not_enrolled"; courseSlug: string }
-  | { status: "locked"; redirectHref: string }
-  | { status: "ok"; data: LessonPageResult }
-> {
-  const supabase = await createOptionalClient();
-  const session = await getCurrentUser();
+export const getLessonPageData = cache(
+  async (
+    courseSlug: string,
+    lessonSlug: string
+  ): Promise<
+    | { status: "not_found" }
+    | { status: "unauthenticated" }
+    | { status: "not_enrolled"; courseSlug: string }
+    | { status: "locked"; redirectHref: string }
+    | { status: "ok"; data: LessonPageResult }
+  > => {
+    const [supabase, session] = await Promise.all([
+      createOptionalClient(),
+      getCurrentUser(),
+    ]);
 
   if (!supabase) {
     const course = FALLBACK_COURSES.find(
@@ -332,7 +338,17 @@ export async function getLessonPageData(
     return { status: "not_found" };
   }
 
-  const modules = await loadModulesWithSyllabus(supabase, course.id);
+  const [modules, enrollmentRes] = await Promise.all([
+    loadModulesWithSyllabus(supabase, course.id),
+    session
+      ? supabase
+          .from("enrollments")
+          .select("id")
+          .eq("user_id", session.userId)
+          .eq("course_id", course.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
 
   const flat = flattenCourseLessons(modules);
   const summary = flat.find((l) => l.slug === lessonSlug);
@@ -340,16 +356,7 @@ export async function getLessonPageData(
     return { status: "not_found" };
   }
 
-  let isEnrolled = false;
-  if (session) {
-    const { data: enrollment } = await supabase
-      .from("enrollments")
-      .select("id")
-      .eq("user_id", session.userId)
-      .eq("course_id", course.id)
-      .maybeSingle();
-    isEnrolled = Boolean(enrollment);
-  }
+  const isEnrolled = Boolean(enrollmentRes.data);
 
   const allowed = canAccessLesson({
     isPublishedCourse: course.status === "terbit",
@@ -365,35 +372,25 @@ export async function getLessonPageData(
     return { status: "not_enrolled", courseSlug: course.slug };
   }
 
-  const { data: lesson } = await supabase
-    .from("lessons")
-    .select("*")
-    .eq("id", summary.id)
-    .single();
+  const shouldLoadProgress = Boolean(session && (isEnrolled || isAdmin));
+  const allLessonIds = shouldLoadProgress ? flat.map((l) => l.id) : [];
+  const quizIds = shouldLoadProgress
+    ? modules
+        .map((m) => m.quiz_id)
+        .filter((id): id is string => Boolean(id))
+    : [];
 
-  const currentModule = modules.find((m) => m.id === summary.module_id);
-  if (!lesson || !currentModule) {
-    return { status: "not_found" };
-  }
-
-  let completedLessonIds: string[] = [];
-  let passedQuizIds: string[] = [];
-
-  if (session && (isEnrolled || isAdmin)) {
-    const allLessonIds = flat.map((l) => l.id);
-    const quizIds = modules
-      .map((m) => m.quiz_id)
-      .filter((id): id is string => Boolean(id));
-
-    const [{ data: progressRows }, { data: attemptRows }] = await Promise.all([
-      allLessonIds.length
+  const [{ data: lesson }, { data: progressRows }, { data: attemptRows }] =
+    await Promise.all([
+      supabase.from("lessons").select("*").eq("id", summary.id).single(),
+      shouldLoadProgress && session && allLessonIds.length
         ? supabase
             .from("lesson_progress")
             .select("lesson_id")
             .eq("user_id", session.userId)
             .in("lesson_id", allLessonIds)
         : Promise.resolve({ data: [] }),
-      quizIds.length
+      shouldLoadProgress && session && quizIds.length
         ? supabase
             .from("quiz_attempts")
             .select("quiz_id, lulus")
@@ -403,11 +400,15 @@ export async function getLessonPageData(
         : Promise.resolve({ data: [] }),
     ]);
 
-    completedLessonIds = (progressRows ?? []).map((r) => r.lesson_id);
-    passedQuizIds = Array.from(
-      new Set((attemptRows ?? []).map((r) => r.quiz_id))
-    );
+  const currentModule = modules.find((m) => m.id === summary.module_id);
+  if (!lesson || !currentModule) {
+    return { status: "not_found" };
   }
+
+  const completedLessonIds = (progressRows ?? []).map((r) => r.lesson_id);
+  const passedQuizIds = Array.from(
+    new Set((attemptRows ?? []).map((r) => r.quiz_id))
+  );
 
   const lockedModuleIds =
     isAdmin || !isEnrolled
@@ -471,5 +472,5 @@ export async function getLessonPageData(
       usingFallbackData: false,
     },
   };
-}
+});
 
