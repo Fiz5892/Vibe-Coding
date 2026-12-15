@@ -31,7 +31,7 @@ async function DasborContent({
   );
 
   return (
-    <div className="mx-auto max-w-5xl space-y-10 px-4 py-10 sm:px-6">
+    <div className="w-full space-y-10 px-4 py-10 sm:px-6 lg:px-10">
       {params.error === "akses_ditolak" ? (
         <div
           role="alert"
@@ -217,7 +217,7 @@ export default function DasborPage({
       <main className="flex-1">
         <Suspense
           fallback={
-            <div className="mx-auto max-w-5xl space-y-6 px-4 py-10">
+            <div className="w-full space-y-6 px-4 py-10 sm:px-6 lg:px-10">
               <div className="h-16 w-1/2 animate-pulse rounded-md bg-muted" />
               <div className="grid gap-6 sm:grid-cols-2">
                 <div className="h-48 animate-pulse rounded-lg bg-muted" />

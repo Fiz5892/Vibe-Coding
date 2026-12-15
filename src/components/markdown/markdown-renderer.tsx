@@ -21,7 +21,7 @@ export const markdownSanitizeSchema = {
 
 export function MarkdownRenderer({ content }: { content: string }) {
   return (
-    <div className="w-full max-w-4xl space-y-5 text-[17px] leading-[1.75] text-foreground sm:text-lg">
+    <div className="w-full space-y-5 text-[17px] leading-[1.75] text-foreground sm:text-lg">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[

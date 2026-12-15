@@ -51,7 +51,7 @@ async function KursusUnggulanSection() {
 
 export default function BerandaPage() {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+    <div className="w-full px-4 py-14 sm:px-6 lg:px-10 sm:py-20">
       {/* Hero editorial: kiri fokus pesan, kanan cuplikan nyata materi & prompt */}
       <section className="grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr]">
         <div className="space-y-6">

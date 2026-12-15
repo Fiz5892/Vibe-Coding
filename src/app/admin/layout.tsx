@@ -20,7 +20,7 @@ async function AdminGuardAndShell({
   return (
     <div className="min-h-screen bg-muted/20">
       <header className="sticky top-0 z-30 border-b border-border bg-background">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="flex h-16 w-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-4 sm:gap-6">
             <Link
               href="/admin"
@@ -73,7 +73,7 @@ async function AdminGuardAndShell({
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">{children}</main>
+      <main className="w-full px-4 py-8 sm:px-6 lg:px-8">{children}</main>
     </div>
   );
 }
@@ -86,7 +86,7 @@ export default function AdminLayout({
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-7xl space-y-6 px-4 py-8">
+        <div className="w-full space-y-6 px-4 py-8 sm:px-6 lg:px-8">
           <div className="h-12 w-64 animate-pulse rounded-lg bg-muted" />
           <div className="h-64 animate-pulse rounded-xl bg-muted" />
         </div>

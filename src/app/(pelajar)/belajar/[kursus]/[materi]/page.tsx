@@ -167,7 +167,7 @@ async function BelajarContent({
       isEnrolled={isEnrolled}
       bottomBar={bottomBar}
     >
-      <article className="mx-auto w-full max-w-4xl space-y-6">
+      <article className="w-full space-y-6">
         {!isEnrolled && lesson.pratinjau ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm">
             <span>
