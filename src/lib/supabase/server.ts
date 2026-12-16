@@ -44,6 +44,21 @@ export async function createOptionalClient() {
 }
 
 /**
+ * Klien publik tanpa cookie (stateless) untuk data silabus/katalog terbit yang boleh di-cache.
+ */
+export function createPublicStatelessClient() {
+  const env = getSupabasePublicEnv();
+  if (!env) return null;
+
+  return createSupabaseJsClient<Database>(env.url, env.anonKey, {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+  });
+}
+
+/**
  * Klien admin dengan service role key (bypass RLS). HANYA untuk operasi server terotorisasi.
  */
 export function createAdminClient() {

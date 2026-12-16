@@ -1,6 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { unstable_cache } from "next/cache";
 import { cache } from "react";
-import { createOptionalClient } from "@/lib/supabase/server";
+import {
+  createOptionalClient,
+  createPublicStatelessClient,
+} from "@/lib/supabase/server";
 import type { CourseLevel, CourseStatus, Database } from "@/types/database";
 import { getCurrentUser } from "./auth";
 import {
@@ -134,6 +138,32 @@ async function loadModulesWithSyllabus(
   });
 }
 
+const getCachedCourseSyllabus = unstable_cache(
+  async (courseId: string): Promise<ModuleWithLessons[]> => {
+    const publicClient = createPublicStatelessClient();
+    if (!publicClient) return [];
+    return loadModulesWithSyllabus(publicClient, courseId);
+  },
+  ["course-syllabus-v1"],
+  { revalidate: 300, tags: ["course-syllabus"] }
+);
+
+const getCachedPublishedCourseBySlug = unstable_cache(
+  async (slug: string) => {
+    const publicClient = createPublicStatelessClient();
+    if (!publicClient) return null;
+    const { data } = await publicClient
+      .from("courses")
+      .select("*")
+      .eq("slug", slug)
+      .eq("status", "terbit")
+      .maybeSingle();
+    return data;
+  },
+  ["published-course-by-slug-v1"],
+  { revalidate: 300, tags: ["course-syllabus"] }
+);
+
 export async function listPublishedCourses(params?: {
   q?: string;
   level?: string;
@@ -215,19 +245,25 @@ export const getPublishedCourseDetail = cache(
       };
     }
 
-    const { data: course } = await supabase
-      .from("courses")
-      .select("*")
-      .eq("slug", slug)
-      .single();
-
     const isAdmin = session?.profile.role === "admin";
+    const course = isAdmin
+      ? (
+          await supabase
+            .from("courses")
+            .select("*")
+            .eq("slug", slug)
+            .single()
+        ).data
+      : await getCachedPublishedCourseBySlug(slug);
+
     if (!course || (course.status !== "terbit" && !isAdmin)) {
       return null;
     }
 
     const [modules, enrollmentRes] = await Promise.all([
-      loadModulesWithSyllabus(supabase, course.id),
+      isAdmin
+        ? loadModulesWithSyllabus(supabase, course.id)
+        : getCachedCourseSyllabus(course.id),
       session
         ? supabase
             .from("enrollments")
@@ -327,19 +363,25 @@ export const getLessonPageData = cache(
     };
   }
 
-  const { data: course } = await supabase
-    .from("courses")
-    .select("id, slug, judul, status, modul_berurutan")
-    .eq("slug", courseSlug)
-    .single();
-
   const isAdmin = session?.profile.role === "admin";
+  const course = isAdmin
+    ? (
+        await supabase
+          .from("courses")
+          .select("id, slug, judul, status, modul_berurutan")
+          .eq("slug", courseSlug)
+          .single()
+      ).data
+    : await getCachedPublishedCourseBySlug(courseSlug);
+
   if (!course || (course.status !== "terbit" && !isAdmin)) {
     return { status: "not_found" };
   }
 
   const [modules, enrollmentRes] = await Promise.all([
-    loadModulesWithSyllabus(supabase, course.id),
+    isAdmin
+      ? loadModulesWithSyllabus(supabase, course.id)
+      : getCachedCourseSyllabus(course.id),
     session
       ? supabase
           .from("enrollments")

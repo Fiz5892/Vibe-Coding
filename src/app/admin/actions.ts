@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { assertAdminSession } from "@/lib/layanan/admin";
@@ -19,6 +19,10 @@ import {
 import { reviewSubmissionSchema } from "@/lib/validasi/proyek";
 
 const uuidSchema = z.string().uuid("ID tidak valid.");
+
+function revalidateSyllabusCache() {
+  revalidateTag("course-syllabus", "max");
+}
 
 export interface AdminActionState {
   error?: string;
@@ -76,6 +80,7 @@ export async function createCourseAction(
     };
   }
 
+  revalidateSyllabusCache();
   revalidatePath("/admin/kursus");
   revalidatePath("/kursus");
   revalidatePath("/");
@@ -126,6 +131,7 @@ export async function updateCourseAction(
     return { error: "Gagal menyimpan perubahan kursus." };
   }
 
+  revalidateSyllabusCache();
   revalidatePath(`/admin/kursus/${courseId.data}`);
   revalidatePath("/admin/kursus");
   revalidatePath("/kursus");
@@ -143,6 +149,7 @@ export async function deleteCourseAction(formData: FormData) {
   // Sertifikat memakai course_id ON DELETE SET NULL dan menyimpan kursus_judul, sehingga sertifikat terbit tetap aman
   await admin.from("courses").delete().eq("id", courseId.data);
 
+  revalidateSyllabusCache();
   revalidatePath("/admin/kursus");
   revalidatePath("/admin");
   revalidatePath("/kursus");
@@ -175,6 +182,7 @@ export async function createModuleAction(formData: FormData) {
     urutan: nextUrutan,
   });
 
+  revalidateSyllabusCache();
   revalidatePath(`/admin/kursus/${parsed.data.courseId}`);
 }
 
@@ -191,6 +199,7 @@ export async function updateModuleTitleAction(formData: FormData) {
     .update({ judul: judul.data })
     .eq("id", moduleId.data);
 
+  revalidateSyllabusCache();
   revalidatePath(`/admin/kursus/${courseId.data}`);
   revalidatePath(`/admin/modul/${moduleId.data}`);
 }
@@ -202,6 +211,7 @@ export async function deleteModuleAction(formData: FormData) {
   if (!moduleId.success || !courseId.success) return;
 
   const admin = createAdminClient();
+  revalidateSyllabusCache();
   await admin.from("modules").delete().eq("id", moduleId.data);
   revalidatePath(`/admin/kursus/${courseId.data}`);
 }
@@ -279,6 +289,7 @@ export async function createLessonAction(formData: FormData) {
     .select("id")
     .single();
 
+  revalidateSyllabusCache();
   revalidatePath(`/admin/modul/${parsed.data.moduleId}`);
   if (data?.id) {
     redirect(`/admin/materi/${data.id}`);
@@ -322,6 +333,7 @@ export async function updateLessonAction(
     return { error: "Gagal menyimpan materi. Pastikan slug unik dalam modul." };
   }
 
+  revalidateSyllabusCache();
   revalidatePath(`/admin/materi/${lessonId.data}`);
   revalidatePath(`/admin/modul/${parsed.data.moduleId}`);
   return { success: "Materi berhasil disimpan." };
@@ -335,6 +347,7 @@ export async function deleteLessonAction(formData: FormData) {
 
   const admin = createAdminClient();
   await admin.from("lessons").delete().eq("id", lessonId.data);
+  revalidateSyllabusCache();
   revalidatePath(`/admin/modul/${moduleId.data}`);
 }
 
@@ -366,6 +379,7 @@ export async function reorderLessonAction(formData: FormData) {
     .update({ urutan: swap.current.urutan })
     .eq("id", swap.neighbor.id);
 
+  revalidateSyllabusCache();
   revalidatePath(`/admin/modul/${moduleId.data}`);
 }
 
@@ -394,6 +408,7 @@ export async function upsertQuizAction(formData: FormData) {
     .select("id")
     .single();
 
+  revalidateSyllabusCache();
   revalidatePath(`/admin/modul/${parsed.data.moduleId}`);
   if (quiz?.id) {
     redirect(`/admin/kuis/${quiz.id}`);
@@ -408,6 +423,7 @@ export async function deleteQuizAction(formData: FormData) {
 
   const admin = createAdminClient();
   await admin.from("quizzes").delete().eq("id", quizId.data);
+  revalidateSyllabusCache();
   revalidatePath(`/admin/modul/${moduleId.data}`);
   redirect(`/admin/modul/${moduleId.data}`);
 }

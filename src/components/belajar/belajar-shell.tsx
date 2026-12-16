@@ -9,6 +9,8 @@ import {
   ClipboardCheck,
   Lock,
   Menu,
+  PanelRightClose,
+  PanelRightOpen,
   Play,
   X,
 } from "lucide-react";
@@ -49,6 +51,7 @@ export function BelajarShell({
   children,
 }: BelajarShellProps) {
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
+  const [focusMode, setFocusMode] = React.useState(false);
 
   const completedSet = React.useMemo(
     () => new Set(completedLessonIds),
@@ -289,6 +292,26 @@ export function BelajarShell({
           </div>
 
           <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant={focusMode ? "secondary" : "ghost"}
+              size="sm"
+              className="hidden lg:inline-flex"
+              onClick={() => setFocusMode((prev) => !prev)}
+              aria-pressed={focusMode}
+              title={
+                focusMode
+                  ? "Tampilkan daftar modul"
+                  : "Sembunyikan daftar modul (Mode Fokus)"
+              }
+            >
+              {focusMode ? (
+                <PanelRightOpen className="size-4" />
+              ) : (
+                <PanelRightClose className="size-4" />
+              )}
+              <span>{focusMode ? "Tampilkan Modul" : "Mode Fokus"}</span>
+            </Button>
             <ThemeToggle />
             <Link
               href={isEnrolled ? "/dasbor" : `/kursus/${courseSlug}`}
@@ -329,11 +352,13 @@ export function BelajarShell({
           {children}
         </main>
 
-        <aside className="hidden w-84 shrink-0 border-l border-border bg-sidebar p-5 lg:block xl:w-96">
-          <div className="sticky top-20 max-h-[calc(100vh-10rem)] overflow-y-auto pr-1">
-            {sidebarContent}
-          </div>
-        </aside>
+        {!focusMode ? (
+          <aside className="hidden w-84 shrink-0 border-l border-border bg-sidebar p-5 lg:block xl:w-96">
+            <div className="sticky top-20 max-h-[calc(100vh-10rem)] overflow-y-auto pr-1">
+              {sidebarContent}
+            </div>
+          </aside>
+        ) : null}
       </div>
 
       {bottomBar ? (

@@ -1,7 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowRight, ExternalLink } from "lucide-react";
+import {
+  ArrowRight,
+  Award,
+  BookOpen,
+  CheckCircle2,
+  ExternalLink,
+  Play,
+} from "lucide-react";
 import { Navbar } from "@/components/navbar";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -29,9 +36,13 @@ async function DasborContent({
     (sum, c) => sum + c.completedLessons,
     0
   );
+  const activeCourse =
+    enrolledCourses.find((c) => c.progressPercent < 100) ??
+    enrolledCourses[0] ??
+    null;
 
   return (
-    <div className="w-full space-y-10 px-4 py-10 sm:px-6 lg:px-10">
+    <div className="w-full space-y-10 px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
       {params.error === "akses_ditolak" ? (
         <div
           role="alert"
@@ -41,29 +52,111 @@ async function DasborContent({
         </div>
       ) : null}
 
-      <section className="flex flex-wrap items-end justify-between gap-6 border-b border-border pb-8">
-        <div className="space-y-1">
+      <section className="flex flex-wrap items-center justify-between gap-6 border-b border-border pb-6">
+        <div className="space-y-2">
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             Halo, {session.profile.nama}
           </h1>
-          <p className="text-sm text-muted-foreground">
-            {enrolledCourses.length} kursus diikuti · {totalCompletedLessons}{" "}
-            materi selesai · {certificates.length} sertifikat
-          </p>
+          <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-medium text-foreground">
+              <BookOpen className="size-3.5 text-primary" />
+              {enrolledCourses.length} kursus
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-medium text-foreground">
+              <CheckCircle2 className="size-3.5 text-success" />
+              {totalCompletedLessons} materi selesai
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs font-medium text-foreground">
+              <Award className="size-3.5 text-primary" />
+              {certificates.length} sertifikat
+            </span>
+          </div>
         </div>
         <Link
           href="/kursus"
           className={buttonVariants({ variant: "outline" })}
         >
-          Katalog kursus
+          Jelajahi katalog kursus
         </Link>
       </section>
+
+      {activeCourse ? (
+        <section
+          aria-label="Lanjutkan belajar"
+          className="rounded-2xl border border-primary/25 bg-accent/40 p-6 sm:p-8"
+        >
+          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+            <div className="flex-1 space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground">
+                  <Play className="size-3 fill-current" />
+                  <span>
+                    {activeCourse.progressPercent === 100
+                      ? "Kursus Selesai"
+                      : "Lanjutkan Belajar"}
+                  </span>
+                </span>
+                <Badge variant="secondary">{activeCourse.level}</Badge>
+                <span className="text-xs text-muted-foreground">
+                  {activeCourse.completedLessons} dari{" "}
+                  {activeCourse.totalLessons} materi selesai
+                </span>
+              </div>
+
+              <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                {activeCourse.judul}
+              </h2>
+
+              <div className="max-w-xl space-y-1.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">
+                    Progres keseluruhan
+                  </span>
+                  <span className="font-mono font-semibold text-primary">
+                    {activeCourse.progressPercent}%
+                  </span>
+                </div>
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-background/80">
+                  <div
+                    className={`h-full transition-all duration-300 ${
+                      activeCourse.progressPercent === 100
+                        ? "bg-success"
+                        : "bg-primary"
+                    }`}
+                    style={{ width: `${activeCourse.progressPercent}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href={activeCourse.resumeHref}
+                className={buttonVariants({ size: "lg" })}
+              >
+                <span>
+                  {activeCourse.progressPercent === 100
+                    ? "Tinjau Materi"
+                    : "Lanjutkan Materi"}
+                </span>
+                <ArrowRight className="size-4" />
+              </Link>
+              <Link
+                href={`/proyek/${activeCourse.slug}`}
+                className={buttonVariants({ variant: "outline", size: "lg" })}
+              >
+                Proyek Akhir
+              </Link>
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       <section className="space-y-4">
         <h2 className="text-lg font-semibold text-foreground">Kursus Saya</h2>
 
         {enrolledCourses.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border p-10 text-center">
+          <div className="rounded-2xl border border-dashed border-border p-10 text-center">
             <p className="text-base font-medium text-foreground">
               Anda belum mendaftar di kursus mana pun
             </p>
@@ -79,11 +172,11 @@ async function DasborContent({
             </Link>
           </div>
         ) : (
-          <div className="grid gap-6 sm:grid-cols-2">
+          <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
             {enrolledCourses.map((course) => (
               <div
                 key={course.courseId}
-                className="flex flex-col justify-between rounded-lg border border-border bg-card p-6"
+                className="flex flex-col justify-between rounded-xl border border-border bg-card p-6 transition-all hover:border-primary/40 hover:shadow-sm"
               >
                 <div className="space-y-4">
                   <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">

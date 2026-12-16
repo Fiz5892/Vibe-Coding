@@ -78,7 +78,7 @@ async function CourseDetailContent({
     .filter(Boolean);
 
   return (
-    <div className="mx-auto max-w-5xl space-y-10 px-4 py-10 sm:px-6">
+    <div className="w-full space-y-10 px-4 py-10 sm:px-6 lg:px-10">
       {query.perluDaftar === "1" ? (
         <div
           role="alert"
@@ -108,7 +108,7 @@ async function CourseDetailContent({
         </div>
       ) : null}
 
-      <div className="grid gap-10 lg:grid-cols-[1fr_300px]">
+      <div className="grid gap-10 lg:grid-cols-[1fr_340px]">
         <div className="space-y-10">
           <section className="space-y-4 border-b border-border pb-8">
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -177,7 +177,7 @@ async function CourseDetailContent({
                 Silabus modul belum tersedia.
               </p>
             ) : (
-              <div className="divide-y divide-border rounded-lg border border-border bg-card">
+              <div className="divide-y divide-border rounded-xl border border-border bg-card">
                 {course.modules.map((mod, idx) => (
                   <div key={mod.id} className="p-5">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -239,7 +239,7 @@ async function CourseDetailContent({
 
         {/* Panel aksi daftar sticky */}
         <aside className="lg:sticky lg:top-20 lg:h-fit">
-          <div className="space-y-5 rounded-lg border border-border bg-card p-6">
+          <div className="space-y-5 rounded-xl border border-border bg-card p-6">
             <div className="space-y-1">
               <p className="text-base font-semibold text-foreground">
                 {course.isEnrolled ? "Anda sudah terdaftar" : "Ikuti kursus ini"}
@@ -342,8 +342,8 @@ export default function CourseDetailPage({
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-5xl space-y-6 px-4 py-10 sm:px-6">
-          <div className="h-40 animate-pulse rounded-lg border border-border bg-muted/40" />
+        <div className="w-full space-y-6 px-4 py-10 sm:px-6 lg:px-10">
+          <div className="h-40 animate-pulse rounded-xl border border-border bg-muted/40" />
         </div>
       }
     >
