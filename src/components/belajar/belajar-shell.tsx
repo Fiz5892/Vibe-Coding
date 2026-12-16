@@ -32,6 +32,7 @@ interface BelajarShellProps {
   completedLessonIds?: string[];
   passedQuizIds?: string[];
   lockedModuleIds?: string[];
+  lockedLessonIds?: string[];
   isEnrolled: boolean;
   bottomBar?: React.ReactNode;
   children: React.ReactNode;
@@ -46,6 +47,7 @@ export function BelajarShell({
   completedLessonIds = [],
   passedQuizIds = [],
   lockedModuleIds = [],
+  lockedLessonIds = [],
   isEnrolled,
   bottomBar,
   children,
@@ -64,6 +66,10 @@ export function BelajarShell({
   const lockedModuleSet = React.useMemo(
     () => new Set(lockedModuleIds),
     [lockedModuleIds]
+  );
+  const lockedLessonSet = React.useMemo(
+    () => new Set(lockedLessonIds),
+    [lockedLessonIds]
   );
 
   const totalLessons = React.useMemo(
@@ -151,8 +157,10 @@ export function BelajarShell({
                 {mod.lessons.map((lesson) => {
                   const isActive = lesson.id === currentLessonId;
                   const isDone = completedSet.has(lesson.id);
+                  const isLocked =
+                    isModuleLocked || lockedLessonSet.has(lesson.id);
                   const canNavigate =
-                    !isModuleLocked && (isEnrolled || lesson.pratinjau);
+                    !isLocked && (isEnrolled || lesson.pratinjau);
 
                   if (!canNavigate) {
                     return (

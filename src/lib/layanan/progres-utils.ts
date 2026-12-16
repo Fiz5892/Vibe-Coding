@@ -81,6 +81,46 @@ export function getLockedModuleIds(
 }
 
 /**
+ * Menghitung ID materi yang masih terkunci karena materi sebelumnya belum selesai
+ * atau modulnya terkunci karena kuis modul sebelumnya belum lulus.
+ */
+export function getLockedLessonIds(
+  modules: ModuleWithLessons[],
+  completedLessonIds: Iterable<string>,
+  passedQuizIds: Iterable<string>,
+  modulBerurutan: boolean
+): string[] {
+  if (!modulBerurutan) return [];
+
+  const completedSet =
+    completedLessonIds instanceof Set
+      ? completedLessonIds
+      : new Set(completedLessonIds);
+  const lockedModuleSet = new Set(
+    getLockedModuleIds(modules, passedQuizIds, modulBerurutan)
+  );
+  const sortedModules = [...modules].sort((a, b) => a.urutan - b.urutan);
+  const locked: string[] = [];
+  let prevLessonIncomplete = false;
+
+  for (const mod of sortedModules) {
+    const isModLocked = lockedModuleSet.has(mod.id);
+    const sortedLessons = [...mod.lessons].sort((a, b) => a.urutan - b.urutan);
+    for (const lesson of sortedLessons) {
+      if (isModLocked || prevLessonIncomplete) {
+        locked.push(lesson.id);
+        continue;
+      }
+      if (!completedSet.has(lesson.id)) {
+        prevLessonIncomplete = true;
+      }
+    }
+  }
+
+  return locked;
+}
+
+/**
  * Memeriksa apakah seluruh kuis pada kursus sudah lulus.
  */
 export function areAllCourseQuizzesPassed(

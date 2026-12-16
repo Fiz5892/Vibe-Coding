@@ -62,6 +62,7 @@ async function BelajarContent({
     completedLessonIds,
     passedQuizIds,
     lockedModuleIds,
+    lockedLessonIds,
     isCurrentLessonCompleted,
     nextActionHref,
     nextActionLabel,
@@ -75,7 +76,7 @@ async function BelajarContent({
   const moduleLessonsCount = currentModule.lessons.length;
 
   const bottomBar = (
-    <div className="flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:gap-4">
+    <div className="flex items-center justify-between gap-3">
       <div className="min-w-0 flex-1">
         {prevLesson ? (
           <Link
@@ -96,12 +97,21 @@ async function BelajarContent({
         )}
       </div>
 
-      <div className="order-first flex w-full items-center justify-between gap-2 sm:order-none sm:w-auto sm:justify-center">
-        <span className="hidden truncate text-sm font-semibold text-foreground md:inline">
+      <div className="hidden items-center justify-center gap-2 md:flex">
+        <span className="max-w-xs truncate text-sm font-semibold text-foreground">
           {lesson.judul}
         </span>
-        {isEnrolled ? (
-          <form action={markLessonCompleteAction} className="w-full sm:w-auto">
+        {isCurrentLessonCompleted ? (
+          <Badge variant="success" className="gap-1">
+            <CheckCircle2 className="size-3" />
+            <span>Selesai</span>
+          </Badge>
+        ) : null}
+      </div>
+
+      <div className="flex min-w-0 flex-1 justify-end">
+        {isEnrolled && !isCurrentLessonCompleted ? (
+          <form action={markLessonCompleteAction}>
             <input type="hidden" name="lessonId" value={lesson.id} />
             <input type="hidden" name="courseSlug" value={course.slug} />
             <input
@@ -109,31 +119,22 @@ async function BelajarContent({
               name="nextHref"
               value={nextActionHref ?? currentHref}
             />
-            <Button
-              type="submit"
-              size="sm"
-              variant={isCurrentLessonCompleted ? "outline" : "default"}
-              className="w-full sm:w-auto"
-            >
-              <CheckCircle2 className="size-4" />
-              <span>
-                {isCurrentLessonCompleted
-                  ? "Sudah selesai"
-                  : "Tandai selesai & lanjut"}
+            <Button type="submit" size="sm" className="max-w-full">
+              <span className="truncate">
+                {nextActionLabel
+                  ? `Selesai & ${nextActionLabel}`
+                  : "Tandai selesai"}
               </span>
+              <ChevronRight className="size-4 shrink-0" />
             </Button>
           </form>
-        ) : null}
-      </div>
-
-      <div className="flex min-w-0 flex-1 justify-end">
-        {nextActionHref && nextActionLabel ? (
+        ) : nextActionHref && nextActionLabel ? (
           <Link
             href={nextActionHref}
             className={buttonVariants({
-              variant: "ghost",
+              variant: isEnrolled ? "outline" : "default",
               size: "sm",
-              className: "max-w-full justify-end px-2 sm:px-3",
+              className: "max-w-full justify-end",
             })}
           >
             <span className="truncate">{nextActionLabel}</span>
@@ -164,6 +165,7 @@ async function BelajarContent({
       completedLessonIds={completedLessonIds}
       passedQuizIds={passedQuizIds}
       lockedModuleIds={lockedModuleIds}
+      lockedLessonIds={lockedLessonIds}
       isEnrolled={isEnrolled}
       bottomBar={bottomBar}
     >

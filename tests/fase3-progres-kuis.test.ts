@@ -9,6 +9,7 @@ import {
   calculateModuleProgress,
   calculateProgressPercentage,
   findResumeLessonSlug,
+  getLockedLessonIds,
   getLockedModuleIds,
 } from "@/lib/layanan/progres-utils";
 
@@ -143,6 +144,30 @@ describe("Fase 3: Perhitungan Progres & Pembukaan Modul (F-04 & F-05)", () => {
       total: 2,
       percentage: 100,
     });
+  });
+
+  it("mengunci materi berikutnya hingga materi sebelumnya selesai saat modul_berurutan aktif", () => {
+    expect(getLockedLessonIds(sampleModules, [], [], true)).toEqual([
+      "l2",
+      "l3",
+      "l4",
+    ]);
+    expect(getLockedLessonIds(sampleModules, ["l1"], [], true)).toEqual([
+      "l3",
+      "l4",
+    ]);
+    expect(getLockedLessonIds(sampleModules, ["l1", "l2"], ["q1"], true)).toEqual(
+      ["l4"]
+    );
+    expect(
+      getLockedLessonIds(
+        sampleModules,
+        ["l1", "l2", "l3", "l4"],
+        ["q1", "q2"],
+        true
+      )
+    ).toEqual([]);
+    expect(getLockedLessonIds(sampleModules, [], [], false)).toEqual([]);
   });
 });
 

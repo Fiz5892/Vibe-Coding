@@ -16,7 +16,11 @@ import {
   type ModuleWithLessons,
   type OrderedLessonItem,
 } from "./kursus-utils";
-import { getLockedModuleIds } from "./progres-utils";
+import {
+  findResumeLessonSlug,
+  getLockedLessonIds,
+  getLockedModuleIds,
+} from "./progres-utils";
 import { FALLBACK_COURSES } from "./seed-fallback";
 
 export interface CatalogCourseItem {
@@ -75,6 +79,7 @@ export interface LessonPageResult {
   completedLessonIds: string[];
   passedQuizIds: string[];
   lockedModuleIds: string[];
+  lockedLessonIds: string[];
   isCurrentLessonCompleted: boolean;
   nextActionHref: string | null;
   nextActionLabel: string | null;
@@ -353,6 +358,7 @@ export const getLessonPageData = cache(
         completedLessonIds: [],
         passedQuizIds: [],
         lockedModuleIds: [],
+        lockedLessonIds: [],
         isCurrentLessonCompleted: false,
         nextActionHref: next
           ? `/belajar/${course.slug}/${next.slug}`
@@ -469,6 +475,26 @@ export const getLessonPageData = cache(
     };
   }
 
+  const lockedLessonIds =
+    isAdmin || !isEnrolled
+      ? []
+      : getLockedLessonIds(
+          modules,
+          completedLessonIds,
+          passedQuizIds,
+          course.modul_berurutan
+        );
+
+  if (lockedLessonIds.includes(lesson.id)) {
+    const resumeSlug = findResumeLessonSlug(modules, completedLessonIds);
+    return {
+      status: "locked",
+      redirectHref: resumeSlug
+        ? `/belajar/${course.slug}/${resumeSlug}`
+        : `/kursus/${course.slug}`,
+    };
+  }
+
   const { prev, next } = getLessonNeighbors(modules, lesson.id);
   const isLastLessonInModule =
     currentModule.lessons[currentModule.lessons.length - 1]?.id === lesson.id;
@@ -508,6 +534,7 @@ export const getLessonPageData = cache(
       completedLessonIds,
       passedQuizIds,
       lockedModuleIds,
+      lockedLessonIds,
       isCurrentLessonCompleted: completedLessonIds.includes(lesson.id),
       nextActionHref,
       nextActionLabel,
