@@ -1,4 +1,4 @@
-# BelajarVibe
+# BelajarVibecode
 
 Platform belajar online berbasis modul berbahasa Indonesia untuk membantu pemula IT memahami konsep dasar software agar lebih lancar membangun aplikasi bersama AI (*vibe coding*) — tanpa hafalan syntax.
 
