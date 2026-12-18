@@ -68,7 +68,7 @@ async function ProyekContent({
   } = res.data;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8 px-4 py-10 sm:px-6">
+    <div className="w-full space-y-8 px-4 py-10 sm:px-6 lg:px-10">
       <div className="space-y-2">
         <Link
           href="/dasbor"
@@ -286,7 +286,7 @@ export default function ProyekPage({
       <main className="flex-1">
         <Suspense
           fallback={
-            <div className="mx-auto max-w-4xl space-y-6 px-4 py-10">
+            <div className="w-full space-y-6 px-4 py-10 sm:px-6 lg:px-10">
               <div className="h-32 animate-pulse rounded-xl bg-muted" />
               <div className="h-64 animate-pulse rounded-xl bg-muted" />
             </div>

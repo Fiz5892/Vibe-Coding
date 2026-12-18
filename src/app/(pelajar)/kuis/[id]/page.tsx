@@ -48,7 +48,7 @@ async function KuisContent({ params }: { params: Promise<{ id: string }> }) {
   } = res.data;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-8 px-4 py-10 sm:px-6">
+    <div className="w-full space-y-8 px-4 py-10 sm:px-6 lg:px-10">
       <div className="space-y-3">
         <Link
           href={backToLessonHref}
@@ -67,12 +67,31 @@ async function KuisContent({ params }: { params: Promise<{ id: string }> }) {
         </h1>
       </div>
 
-      <KuisRunner
-        quizId={quiz.id}
-        questions={questions}
-        nilaiLulus={quiz.nilai_lulus}
-        nextLessonHref={nextLessonHref}
-      />
+      {questions.length === 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Kuis Belum Memiliki Soal</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Soal untuk kuis modul ini belum ditambahkan oleh admin.
+            </p>
+            <Link
+              href={backToLessonHref}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              Kembali ke materi
+            </Link>
+          </CardContent>
+        </Card>
+      ) : (
+        <KuisRunner
+          quizId={quiz.id}
+          questions={questions}
+          nilaiLulus={quiz.nilai_lulus}
+          nextLessonHref={nextLessonHref}
+        />
+      )}
 
       {attempts.length > 0 ? (
         <Card>
@@ -134,7 +153,7 @@ export default function KuisPage({
       <main className="flex-1">
         <Suspense
           fallback={
-            <div className="mx-auto max-w-3xl space-y-6 px-4 py-10">
+            <div className="w-full space-y-6 px-4 py-10 sm:px-6 lg:px-10">
               <div className="h-24 animate-pulse rounded-xl bg-muted" />
               <div className="h-64 animate-pulse rounded-xl bg-muted" />
             </div>

@@ -20,6 +20,7 @@ import {
   findResumeLessonSlug,
   getLockedLessonIds,
   getLockedModuleIds,
+  getLockedQuizIds,
 } from "./progres-utils";
 import { FALLBACK_COURSES } from "./seed-fallback";
 
@@ -80,6 +81,7 @@ export interface LessonPageResult {
   passedQuizIds: string[];
   lockedModuleIds: string[];
   lockedLessonIds: string[];
+  lockedQuizIds: string[];
   isCurrentLessonCompleted: boolean;
   nextActionHref: string | null;
   nextActionLabel: string | null;
@@ -359,6 +361,7 @@ export const getLessonPageData = cache(
         passedQuizIds: [],
         lockedModuleIds: [],
         lockedLessonIds: [],
+        lockedQuizIds: [],
         isCurrentLessonCompleted: false,
         nextActionHref: next
           ? `/belajar/${course.slug}/${next.slug}`
@@ -495,6 +498,16 @@ export const getLessonPageData = cache(
     };
   }
 
+  const lockedQuizIds =
+    isAdmin || !isEnrolled
+      ? []
+      : getLockedQuizIds(
+          modules,
+          completedLessonIds,
+          passedQuizIds,
+          course.modul_berurutan
+        );
+
   const { prev, next } = getLessonNeighbors(modules, lesson.id);
   const isLastLessonInModule =
     currentModule.lessons[currentModule.lessons.length - 1]?.id === lesson.id;
@@ -535,6 +548,7 @@ export const getLessonPageData = cache(
       passedQuizIds,
       lockedModuleIds,
       lockedLessonIds,
+      lockedQuizIds,
       isCurrentLessonCompleted: completedLessonIds.includes(lesson.id),
       nextActionHref,
       nextActionLabel,

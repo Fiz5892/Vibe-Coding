@@ -8,7 +8,7 @@ import {
   type QuizQuestionSecret,
 } from "./kuis-utils";
 import type { ModuleWithLessons } from "./kursus-utils";
-import { getLockedModuleIds } from "./progres-utils";
+import { getLockedModuleIds, getLockedQuizIds } from "./progres-utils";
 
 export interface QuizAttemptSummary {
   id: string;
@@ -132,32 +132,59 @@ export async function getQuizPageData(quizId: string): Promise<
     .map((m) => m.quiz_id)
     .filter((id): id is string => Boolean(id));
 
-  const { data: attemptsAll } = quizIds.length
-    ? await supabase
-        .from("quiz_attempts")
-        .select("id, quiz_id, skor, lulus, created_at")
-        .eq("user_id", session.userId)
-        .in("quiz_id", quizIds)
-        .order("created_at", { ascending: false })
-    : { data: [] };
+  const currentModuleIndex = modules.findIndex((m) => m.id === moduleRow.id);
+  const currentModule = modules[currentModuleIndex];
+  const currentModuleLessonIds =
+    currentModule?.lessons.map((lesson) => lesson.id) ?? [];
+
+  const [{ data: attemptsAll }, { data: progressRows }] = await Promise.all([
+    quizIds.length
+      ? supabase
+          .from("quiz_attempts")
+          .select("id, quiz_id, skor, lulus, created_at")
+          .eq("user_id", session.userId)
+          .in("quiz_id", quizIds)
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] }),
+    !isAdmin && course.modul_berurutan && currentModuleLessonIds.length
+      ? supabase
+          .from("lesson_progress")
+          .select("lesson_id")
+          .eq("user_id", session.userId)
+          .in("lesson_id", currentModuleLessonIds)
+      : Promise.resolve({ data: [] }),
+  ]);
 
   const passedQuizIds = (attemptsAll ?? [])
     .filter((a) => a.lulus)
     .map((a) => a.quiz_id);
+  const completedLessonIds = (progressRows ?? []).map((r) => r.lesson_id);
 
   if (!isAdmin) {
-    const lockedIds = getLockedModuleIds(
+    const lockedModuleIds = getLockedModuleIds(
       modules,
       passedQuizIds,
       course.modul_berurutan
     );
-    if (lockedIds.includes(moduleRow.id)) {
-      const firstLessonSlug = modules[0]?.lessons[0]?.slug;
+    const lockedQuizIds = getLockedQuizIds(
+      modules,
+      completedLessonIds,
+      passedQuizIds,
+      course.modul_berurutan
+    );
+
+    if (lockedModuleIds.includes(moduleRow.id) || lockedQuizIds.includes(quiz.id)) {
+      const completedSet = new Set(completedLessonIds);
+      const firstUnfinishedInModule = currentModule?.lessons.find(
+        (lesson) => !completedSet.has(lesson.id)
+      );
+      const fallbackSlug =
+        firstUnfinishedInModule?.slug ?? modules[0]?.lessons[0]?.slug;
       return {
         status: "locked",
         courseSlug: course.slug,
-        backHref: firstLessonSlug
-          ? `/belajar/${course.slug}/${firstLessonSlug}`
+        backHref: fallbackSlug
+          ? `/belajar/${course.slug}/${fallbackSlug}`
           : `/kursus/${course.slug}`,
       };
     }
@@ -180,8 +207,6 @@ export async function getQuizPageData(quizId: string): Promise<
     .filter((a) => a.quiz_id === quiz.id)
     .map(({ id, skor, lulus, created_at }) => ({ id, skor, lulus, created_at }));
 
-  const currentModuleIndex = modules.findIndex((m) => m.id === moduleRow.id);
-  const currentModule = modules[currentModuleIndex];
   const nextModule =
     currentModuleIndex >= 0 ? modules[currentModuleIndex + 1] : undefined;
   const nextLessonSlug = nextModule?.lessons[0]?.slug ?? null;

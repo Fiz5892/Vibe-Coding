@@ -63,6 +63,7 @@ async function BelajarContent({
     passedQuizIds,
     lockedModuleIds,
     lockedLessonIds,
+    lockedQuizIds,
     isCurrentLessonCompleted,
     nextActionHref,
     nextActionLabel,
@@ -166,6 +167,7 @@ async function BelajarContent({
       passedQuizIds={passedQuizIds}
       lockedModuleIds={lockedModuleIds}
       lockedLessonIds={lockedLessonIds}
+      lockedQuizIds={lockedQuizIds}
       isEnrolled={isEnrolled}
       bottomBar={bottomBar}
     >

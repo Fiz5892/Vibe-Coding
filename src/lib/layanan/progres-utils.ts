@@ -121,6 +121,41 @@ export function getLockedLessonIds(
 }
 
 /**
+ * Menghitung ID kuis yang masih terkunci karena modulnya terkunci
+ * atau ada materi di dalam modul tersebut yang belum selesai.
+ */
+export function getLockedQuizIds(
+  modules: ModuleWithLessons[],
+  completedLessonIds: Iterable<string>,
+  passedQuizIds: Iterable<string>,
+  modulBerurutan: boolean
+): string[] {
+  if (!modulBerurutan) return [];
+
+  const completedSet =
+    completedLessonIds instanceof Set
+      ? completedLessonIds
+      : new Set(completedLessonIds);
+  const lockedModuleSet = new Set(
+    getLockedModuleIds(modules, passedQuizIds, modulBerurutan)
+  );
+  const locked: string[] = [];
+
+  for (const mod of modules) {
+    if (!mod.quiz_id) continue;
+    const isModLocked = lockedModuleSet.has(mod.id);
+    const hasIncompleteLesson = mod.lessons.some(
+      (lesson) => !completedSet.has(lesson.id)
+    );
+    if (isModLocked || hasIncompleteLesson) {
+      locked.push(mod.quiz_id);
+    }
+  }
+
+  return locked;
+}
+
+/**
  * Memeriksa apakah seluruh kuis pada kursus sudah lulus.
  */
 export function areAllCourseQuizzesPassed(

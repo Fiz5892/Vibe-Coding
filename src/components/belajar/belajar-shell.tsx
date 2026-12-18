@@ -33,6 +33,7 @@ interface BelajarShellProps {
   passedQuizIds?: string[];
   lockedModuleIds?: string[];
   lockedLessonIds?: string[];
+  lockedQuizIds?: string[];
   isEnrolled: boolean;
   bottomBar?: React.ReactNode;
   children: React.ReactNode;
@@ -48,6 +49,7 @@ export function BelajarShell({
   passedQuizIds = [],
   lockedModuleIds = [],
   lockedLessonIds = [],
+  lockedQuizIds = [],
   isEnrolled,
   bottomBar,
   children,
@@ -70,6 +72,10 @@ export function BelajarShell({
   const lockedLessonSet = React.useMemo(
     () => new Set(lockedLessonIds),
     [lockedLessonIds]
+  );
+  const lockedQuizSet = React.useMemo(
+    () => new Set(lockedQuizIds),
+    [lockedQuizIds]
   );
 
   const totalLessons = React.useMemo(
@@ -215,33 +221,46 @@ export function BelajarShell({
                 })}
 
                 {mod.quiz_id && isEnrolled && !isModuleLocked ? (
-                  <li>
-                    <Link
-                      href={`/kuis/${mod.quiz_id}`}
-                      onClick={() => setSidebarOpen(false)}
-                      className="flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-sm text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground"
-                    >
+                  lockedQuizSet.has(mod.quiz_id) ? (
+                    <li className="flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-sm text-muted-foreground/60">
                       <span className="flex min-w-0 items-center gap-2.5">
-                        <span
-                          className={`flex size-5 shrink-0 items-center justify-center rounded-full ${
-                            passedQuizSet.has(mod.quiz_id)
-                              ? "bg-success text-success-foreground"
-                              : "bg-primary/15 text-primary"
-                          }`}
-                        >
-                          <ClipboardCheck className="size-3" />
+                        <span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-border bg-muted/50">
+                          <Lock className="size-3" />
                         </span>
                         <span className="truncate">
                           {mod.quiz_judul ?? "Kuis Akhir Modul"}
                         </span>
                       </span>
-                      {passedQuizSet.has(mod.quiz_id) ? (
-                        <Badge variant="success" className="text-[10px]">
-                          Lulus
-                        </Badge>
-                      ) : null}
-                    </Link>
-                  </li>
+                    </li>
+                  ) : (
+                    <li>
+                      <Link
+                        href={`/kuis/${mod.quiz_id}`}
+                        onClick={() => setSidebarOpen(false)}
+                        className="flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-sm text-foreground/85 transition-colors hover:bg-muted/70 hover:text-foreground"
+                      >
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            className={`flex size-5 shrink-0 items-center justify-center rounded-full ${
+                              passedQuizSet.has(mod.quiz_id)
+                                ? "bg-success text-success-foreground"
+                                : "bg-primary/15 text-primary"
+                            }`}
+                          >
+                            <ClipboardCheck className="size-3" />
+                          </span>
+                          <span className="truncate">
+                            {mod.quiz_judul ?? "Kuis Akhir Modul"}
+                          </span>
+                        </span>
+                        {passedQuizSet.has(mod.quiz_id) ? (
+                          <Badge variant="success" className="text-[10px]">
+                            Lulus
+                          </Badge>
+                        ) : null}
+                      </Link>
+                    </li>
+                  )
                 ) : null}
               </ul>
             </div>

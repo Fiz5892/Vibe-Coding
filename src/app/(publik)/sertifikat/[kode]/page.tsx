@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Award, ShieldAlert } from "lucide-react";
+import { PrintCertificateButton } from "@/components/belajar/print-certificate-button";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -86,6 +87,10 @@ async function SertifikatContent({
             </p>
           </div>
         </div>
+
+        <div className="flex justify-center pt-2 print:hidden">
+          <PrintCertificateButton />
+        </div>
       </CardContent>
     </Card>
   );
@@ -97,7 +102,7 @@ export default function VerifikasiSertifikatPage({
   params: Promise<{ kode: string }>;
 }) {
   return (
-    <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16">
+    <div className="w-full px-4 py-12 sm:px-6 sm:py-16 lg:px-10">
       <Suspense
         fallback={
           <div className="mx-auto h-72 max-w-xl animate-pulse rounded-xl bg-muted" />

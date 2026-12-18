@@ -11,6 +11,7 @@ import {
   findResumeLessonSlug,
   getLockedLessonIds,
   getLockedModuleIds,
+  getLockedQuizIds,
 } from "@/lib/layanan/progres-utils";
 
 const sampleModules: ModuleWithLessons[] = [
@@ -168,6 +169,21 @@ describe("Fase 3: Perhitungan Progres & Pembukaan Modul (F-04 & F-05)", () => {
       )
     ).toEqual([]);
     expect(getLockedLessonIds(sampleModules, [], [], false)).toEqual([]);
+  });
+
+  it("mengunci kuis modul hingga seluruh materi di modul tersebut selesai", () => {
+    expect(getLockedQuizIds(sampleModules, [], [], true)).toEqual(["q1", "q2"]);
+    expect(getLockedQuizIds(sampleModules, ["l1"], [], true)).toEqual([
+      "q1",
+      "q2",
+    ]);
+    expect(getLockedQuizIds(sampleModules, ["l1", "l2"], [], true)).toEqual([
+      "q2",
+    ]);
+    expect(
+      getLockedQuizIds(sampleModules, ["l1", "l2", "l3"], ["q1"], true)
+    ).toEqual([]);
+    expect(getLockedQuizIds(sampleModules, [], [], false)).toEqual([]);
   });
 });
 
